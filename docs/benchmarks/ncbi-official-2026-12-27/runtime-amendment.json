@@ -1,0 +1,18 @@
+{
+  "base_frozen_plan_sha256": "b701c45db20a851063aca22f999acbd88f9052d8a0031097e1b52d60eb393db6",
+  "recorded_utc": "2026-12-27T16:11:20.623995+00:00",
+  "reason": "Original transformer seed 41 terminated by host exit 137 after one training step; no dev selection or test evaluation. All recurrent runs finished. Try memory-saving activation checkpointing without changing any frozen hyperparameter or scoring protocol.",
+  "runtime_only": {
+    "gradient_checkpointing": true,
+    "gradient_checkpointing_kwargs": {
+      "use_reentrant": false
+    }
+  },
+  "wrapper_sha256": "725472bf384d2ce1d48f3df36aeed58d28542501385f0d48f39df3975dfb8e55",
+  "all_transformer_seeds": [
+    41,
+    42,
+    43
+  ],
+  "failed_attempt_log_sha256": "97dbd528aeff537173f99795d11e03b280f185fdb3b4b12fc7a1091b0e6bbba9"
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "frozen_utc": "2026-12-27T15:52:08.817666+00:00",
+  "source_commit": "26195038f9ceb982b2ecc46c7207c32322ed8043",
+  "source_tree": "27e55d450fbbeb8322897e8fc959994d4b1bc662",
+  "corpus": {
+    "source": "https://www.ncbi.nlm.nih.gov/CBBresearch/Dogan/DISEASE/disclaimer.html",
+    "protocol": "NCBI disease official archive hashes; duplicate train PMID dropped; fixed text-only unicode regex BIO with two explicit train-only span projections; abstract blocks; all disease mention categories collapsed to DISEASE",
+    "splits": {
+      "train": {
+        "source": "NCBItrainset_corpus.zip",
+        "source_sha256": "26157233d70aeda0b2ac1dda4fc9369b0717bd888f5afe511d0c1c6a5ad307a0",
+        "source_documents": 593,
+        "unique_documents": 592,
+        "duplicate_pmids_removed": [
+          "8528200"
+        ],
+        "surface_mismatch_offsets": [
+          [
+            "10923035",
+            711,
+            761
+          ]
+        ],
+        "train_partial_token_projection": [
+          [
+            "10802668",
+            105,
+            131
+          ],
+          [
+            "2792129",
+            195,
+            240
+          ]
+        ],
+        "mentions": 5134,
+        "tokens": 135701,
+        "bio_sha256": "9563a77433b001fe66ac28cd9b025ea17f1eb12700d9392ad6534324c206669b",
+        "pmid_sha256": "25837ae67ec5cd311c34c6bedb3e591275409d2aff3a7eb95681e52dcd95b6ea"
+      },
+      "dev": {
+        "source": "NCBIdevelopset_corpus.zip",
+        "source_sha256": "61681ad09356619c8f4f3e1738663dd007ad0135720fdc90195120fea944cbe9",
+        "source_documents": 100,
+        "unique_documents": 100,
+        "duplicate_pmids_removed": [],
+        "surface_mismatch_offsets": [],
+        "train_partial_token_projection": [],
+        "mentions": 787,
+        "tokens": 23969,
+        "bio_sha256": "7ba4082a2edea458366fe7889d0ad4248bab98b2be53d284218be35e69c9ccbf",
+        "pmid_sha256": "9bcf40728356f69084e705c95c794b9151048f75f02efe2ca4a731a42c4eb369"
+      },
+      "test": {
+        "source": "NCBItestset_corpus.zip",
+        "source_sha256": "b978442f39c739deb6619c70e7b07327d9eb1b71aff64996c02a592435583f46",
+        "source_documents": 100,
+        "unique_documents": 100,
+        "duplicate_pmids_removed": [],
+        "surface_mismatch_offsets": [],
+        "train_partial_token_projection": [],
+        "mentions": 960,
+        "tokens": 24495,
+        "bio_sha256": "58a5019df2523a2f5bce939d44f4c5d58318155f8c2a1582ae5ad6f571611065",
+        "pmid_sha256": "d31af40490151ad33176ec2daa4910f33af5a577606ed29be16c8841acb3faef"
+      }
+    },
+    "benchmark_status": "not_run"
+  },
+  "segment": "document",
+  "metric": "strict IOB2 entity micro P/R/F1",
+  "selection": "minimum official development loss; held-out test once per fixed seed",
+  "seeds": [
+    41,
+    42,
+    43
+  ],
+  "std": "population",
+  "model_source": {
+    "id": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+    "revision": "e1354b7a3a09615f6aba48dfad4b7a613eef7062",
+    "license": "mit"
+  },
+  "recurrent": {
+    "epochs": 20,
+    "batch_size": 32,
+    "max_len": 114,
+    "vocab_size": 5000,
+    "learning_rate": 0.001
+  },
+  "transformer": {
+    "epochs": 4,
+    "batch_size": 16,
+    "max_length": 192,
+    "learning_rate": 3e-05
+  },
+  "environment_sha256": {
+    "tensorflow-environment.txt": "cc90af48e38a12492e6716d391479e0c8836a60848ec2d374198607779f74aa0",
+    "transformer-environment.txt": "fcc750fd3b449789044eb55d93659c9eb7892ece95129741dd9cd1f965559fa5"
+  },
+  "lock_sha256": {
+    "requirements/locks/core-py311-linux.txt": "1d01f4f0932b9ab49daa4e1257b8d9c5f77eee3aea8764025fc627b3792ba592",
+    "requirements/locks/transformers-py311-linux.txt": "6a20014de827fc6c43a9e7b3fb9f37c297f75ac7529e54a38a183a2f0379141a",
+    "requirements/locks/tensorflow-py311-linux.txt": "dbea73a05fc1dc1efd5d2aaf04d3b0c1e9703b5bfa6ec89d295ae33951618184"
+  },
+  "hardware": {
+    "platform": "Linux x86_64 CPU; AMD EPYC 9V45",
+    "available_cpu_count": 9,
+    "cuda": false
+  },
+  "notes": "No test-based adjustment. Full fixed protocol, deterministic NB and three seeds each for BiLSTM, BiLSTM-CRF and biomedical transformer. All model outputs stay local until aggregate results review."
+}

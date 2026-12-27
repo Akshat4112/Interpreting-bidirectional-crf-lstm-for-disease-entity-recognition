@@ -1,0 +1,924 @@
+{
+  "frozen_plan_sha256": "b701c45db20a851063aca22f999acbd88f9052d8a0031097e1b52d60eb393db6",
+  "source_commit": "26195038f9ceb982b2ecc46c7207c32322ed8043",
+  "source_tree": "27e55d450fbbeb8322897e8fc959994d4b1bc662",
+  "protocol": {
+    "schema_version": 1,
+    "frozen_utc": "2026-12-27T15:52:08.817666+00:00",
+    "source_commit": "26195038f9ceb982b2ecc46c7207c32322ed8043",
+    "source_tree": "27e55d450fbbeb8322897e8fc959994d4b1bc662",
+    "corpus": {
+      "source": "https://www.ncbi.nlm.nih.gov/CBBresearch/Dogan/DISEASE/disclaimer.html",
+      "protocol": "NCBI disease official archive hashes; duplicate train PMID dropped; fixed text-only unicode regex BIO with two explicit train-only span projections; abstract blocks; all disease mention categories collapsed to DISEASE",
+      "splits": {
+        "train": {
+          "source": "NCBItrainset_corpus.zip",
+          "source_sha256": "26157233d70aeda0b2ac1dda4fc9369b0717bd888f5afe511d0c1c6a5ad307a0",
+          "source_documents": 593,
+          "unique_documents": 592,
+          "duplicate_pmids_removed": [
+            "8528200"
+          ],
+          "surface_mismatch_offsets": [
+            [
+              "10923035",
+              711,
+              761
+            ]
+          ],
+          "train_partial_token_projection": [
+            [
+              "10802668",
+              105,
+              131
+            ],
+            [
+              "2792129",
+              195,
+              240
+            ]
+          ],
+          "mentions": 5134,
+          "tokens": 135701,
+          "bio_sha256": "9563a77433b001fe66ac28cd9b025ea17f1eb12700d9392ad6534324c206669b",
+          "pmid_sha256": "25837ae67ec5cd311c34c6bedb3e591275409d2aff3a7eb95681e52dcd95b6ea"
+        },
+        "dev": {
+          "source": "NCBIdevelopset_corpus.zip",
+          "source_sha256": "61681ad09356619c8f4f3e1738663dd007ad0135720fdc90195120fea944cbe9",
+          "source_documents": 100,
+          "unique_documents": 100,
+          "duplicate_pmids_removed": [],
+          "surface_mismatch_offsets": [],
+          "train_partial_token_projection": [],
+          "mentions": 787,
+          "tokens": 23969,
+          "bio_sha256": "7ba4082a2edea458366fe7889d0ad4248bab98b2be53d284218be35e69c9ccbf",
+          "pmid_sha256": "9bcf40728356f69084e705c95c794b9151048f75f02efe2ca4a731a42c4eb369"
+        },
+        "test": {
+          "source": "NCBItestset_corpus.zip",
+          "source_sha256": "b978442f39c739deb6619c70e7b07327d9eb1b71aff64996c02a592435583f46",
+          "source_documents": 100,
+          "unique_documents": 100,
+          "duplicate_pmids_removed": [],
+          "surface_mismatch_offsets": [],
+          "train_partial_token_projection": [],
+          "mentions": 960,
+          "tokens": 24495,
+          "bio_sha256": "58a5019df2523a2f5bce939d44f4c5d58318155f8c2a1582ae5ad6f571611065",
+          "pmid_sha256": "d31af40490151ad33176ec2daa4910f33af5a577606ed29be16c8841acb3faef"
+        }
+      },
+      "benchmark_status": "not_run"
+    },
+    "segment": "document",
+    "metric": "strict IOB2 entity micro P/R/F1",
+    "selection": "minimum official development loss; held-out test once per fixed seed",
+    "seeds": [
+      41,
+      42,
+      43
+    ],
+    "std": "population",
+    "model_source": {
+      "id": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+      "revision": "e1354b7a3a09615f6aba48dfad4b7a613eef7062",
+      "license": "mit"
+    },
+    "recurrent": {
+      "epochs": 20,
+      "batch_size": 32,
+      "max_len": 114,
+      "vocab_size": 5000,
+      "learning_rate": 0.001
+    },
+    "transformer": {
+      "epochs": 4,
+      "batch_size": 16,
+      "max_length": 192,
+      "learning_rate": 3e-05
+    },
+    "environment_sha256": {
+      "tensorflow-environment.txt": "cc90af48e38a12492e6716d391479e0c8836a60848ec2d374198607779f74aa0",
+      "transformer-environment.txt": "fcc750fd3b449789044eb55d93659c9eb7892ece95129741dd9cd1f965559fa5"
+    },
+    "lock_sha256": {
+      "requirements/locks/core-py311-linux.txt": "1d01f4f0932b9ab49daa4e1257b8d9c5f77eee3aea8764025fc627b3792ba592",
+      "requirements/locks/transformers-py311-linux.txt": "6a20014de827fc6c43a9e7b3fb9f37c297f75ac7529e54a38a183a2f0379141a",
+      "requirements/locks/tensorflow-py311-linux.txt": "dbea73a05fc1dc1efd5d2aaf04d3b0c1e9703b5bfa6ec89d295ae33951618184"
+    },
+    "hardware": {
+      "platform": "Linux x86_64 CPU; AMD EPYC 9V45",
+      "available_cpu_count": 9,
+      "cuda": false
+    },
+    "notes": "No test-based adjustment. Full fixed protocol, deterministic NB and three seeds each for BiLSTM, BiLSTM-CRF and biomedical transformer. All model outputs stay local until aggregate results review."
+  },
+  "official_normalized_split_sha256": {
+    "train": "886a99fe99100e5ea6e35416373838540b3cb3a915686a6694c7faa18cc69558",
+    "dev": "a01d40e4fadb026275ba3d26bbeb56f25954c0b010c851bca01fa99050841c91",
+    "test": "f642820a278570c9b317339abf6999f7df540b427027b7918afd132b73381f12"
+  },
+  "source_model_file_hashes": {
+    "config.json": {
+      "bytes": 385,
+      "sha256": "56bab767c02bc792897638feb8addc06d483d9c73769a5f554bbabea1f5507a1",
+      "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/config.json"
+    },
+    "vocab.txt": {
+      "bytes": 226150,
+      "sha256": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+      "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/vocab.txt"
+    },
+    "tokenizer_config.json": {
+      "bytes": 28,
+      "sha256": "53b6f42b8b8daddbdc6d3532c324187a92b46c1602bd6e8d4ad5a413b4fc90e1",
+      "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/tokenizer_config.json"
+    },
+    "LICENSE.md": {
+      "bytes": 1072,
+      "sha256": "8542b3a65414366ae3228e8f1658e538ec95f9b8855599c9c6e36751d592be66",
+      "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/LICENSE.md"
+    },
+    "pytorch_model.bin": {
+      "bytes": 440474434,
+      "sha256": "ad7bbb66376cfd6b2db3447192b034efe016337cbef135c35c411fd61b13c193",
+      "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/pytorch_model.bin"
+    }
+  },
+  "safetensors_conversion": {
+    "source_sha256": "ad7bbb66376cfd6b2db3447192b034efe016337cbef135c35c411fd61b13c193",
+    "converted_sha256": "4f8693eb6b9bf49e41100de1ddd6e58f7d9804a208fc1c03b4d106d034435c95",
+    "tensors": 208,
+    "torch": "2.4.1+cpu",
+    "method": "weights_only=True, CPU tensors copied to safetensors; every tensor bitwise value compared"
+  },
+  "tokenizer_coverage": {
+    "train": {
+      "documents": 592,
+      "tokens": 135701,
+      "windows": 1055,
+      "supervised": 135701
+    },
+    "dev": {
+      "documents": 100,
+      "tokens": 23969,
+      "windows": 184,
+      "supervised": 23969
+    },
+    "test": {
+      "documents": 100,
+      "tokens": 24495,
+      "windows": 191,
+      "supervised": 24495
+    }
+  },
+  "models": {
+    "naive_bayes": {
+      "n_runs": 1,
+      "deterministic": true,
+      "metrics": {
+        "precision": 0.6117021276595744,
+        "recall": 0.359375,
+        "f1": 0.452755905511811
+      },
+      "test_documents": 100,
+      "test_tokens": 24495,
+      "gold_mentions": 960,
+      "runtime_seconds": 0.421056385999691,
+      "artifact_sha256": {
+        "metrics": "d269c9aa15782e20f18084046c904f5698686a4be6429e2177479374d4aea496",
+        "predictions": "79f7fbf2359b233b3a6faaedc6a596465d2d55e740da86e39abec996995e426d"
+      },
+      "software": {
+        "seqeval": "1.2.2",
+        "scikit-learn": "1.4.2",
+        "numpy": "1.26.4"
+      },
+      "entity_counts": {
+        "true_positive": 345,
+        "false_positive": 219,
+        "false_negative": 615
+      }
+    },
+    "bilstm": {
+      "n_runs": 3,
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "runs": [
+        {
+          "seed": 41,
+          "metrics": {
+            "precision": 0.6840236686390533,
+            "recall": 0.6020833333333333,
+            "f1": 0.640443213296399
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 218.5492987359994,
+          "hyperparameters": {
+            "epochs": 20,
+            "batch_size": 32,
+            "max_len": 114,
+            "vocab_size": 5000,
+            "tag2idx": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "learning_rate": 0.001
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "selected_epoch": 10,
+            "dev_loss": [
+              0.32425546646118164,
+              0.2529104948043823,
+              0.16018489003181458,
+              0.12888336181640625,
+              0.1192290335893631,
+              0.11463019251823425,
+              0.11531516909599304,
+              0.11427627503871918,
+              0.11371658742427826,
+              0.11167711019515991,
+              0.11356758326292038,
+              0.11661730706691742,
+              0.11523998528718948,
+              0.11275923997163773,
+              0.12015004456043243,
+              0.11923371255397797,
+              0.13759642839431763,
+              0.11907481402158737,
+              0.13192687928676605,
+              0.1335863620042801
+            ],
+            "segmentation": "document",
+            "windowing": "non-overlapping chunks"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "tensorflow-cpu": "2.15.1",
+            "keras": "2.15.0"
+          },
+          "manifest_sha256": "34acdcf20a558b3f5c6ca4c374c4e32727544c27800e043f0fb38ce4d0d0be73",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "e1192fa4293d5f90e4d9c73e60540cf3b7989db39599f868e596b2324d514354",
+            "model.keras": "0f157dca7f1b544e10c3169e3ba63f956f38ee703133ca35b1983f55bbc1cca9",
+            "predictions.json": "a66e3e08a2d2b885cf2d93673c2d497f9e106120696e7c7a2cda2535110b40b9"
+          },
+          "entity_counts": {
+            "true_positive": 578,
+            "false_positive": 267,
+            "false_negative": 382
+          }
+        },
+        {
+          "seed": 42,
+          "metrics": {
+            "precision": 0.7118863049095607,
+            "recall": 0.5739583333333333,
+            "f1": 0.6355247981545559
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 229.4261063470003,
+          "hyperparameters": {
+            "epochs": 20,
+            "batch_size": 32,
+            "max_len": 114,
+            "vocab_size": 5000,
+            "tag2idx": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "learning_rate": 0.001
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "selected_epoch": 8,
+            "dev_loss": [
+              0.322429895401001,
+              0.24079355597496033,
+              0.15688149631023407,
+              0.12503457069396973,
+              0.12067676335573196,
+              0.11409275978803635,
+              0.11167532950639725,
+              0.10913068801164627,
+              0.11090324074029922,
+              0.11011044681072235,
+              0.10968294739723206,
+              0.1099335104227066,
+              0.11093942075967789,
+              0.11797080934047699,
+              0.129545196890831,
+              0.11511450260877609,
+              0.12280645221471786,
+              0.1249070018529892,
+              0.13192270696163177,
+              0.13214217126369476
+            ],
+            "segmentation": "document",
+            "windowing": "non-overlapping chunks"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "tensorflow-cpu": "2.15.1",
+            "keras": "2.15.0"
+          },
+          "manifest_sha256": "cf9d61588d1cdd9a36af66259942a765207280bb4187a70fbd497b1734b0fc03",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "0239200e437b751fa49eb764e0bcbcc63ca7e7024404b38e7bd166f82e619bc0",
+            "model.keras": "53fb07a41189c53b6fafa8bebb95fcec5f4a06b58fc5389dc96c79a99f1bdce0",
+            "predictions.json": "326113505c4a973ec6fc78a119b4fe7dc17db6452672b23a38ff6216eec856fe"
+          },
+          "entity_counts": {
+            "true_positive": 551,
+            "false_positive": 223,
+            "false_negative": 409
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "precision": 0.706858407079646,
+            "recall": 0.665625,
+            "f1": 0.6856223175965666
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 211.45758530199964,
+          "hyperparameters": {
+            "epochs": 20,
+            "batch_size": 32,
+            "max_len": 114,
+            "vocab_size": 5000,
+            "tag2idx": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "learning_rate": 0.001
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "selected_epoch": 13,
+            "dev_loss": [
+              0.32537388801574707,
+              0.2524664103984833,
+              0.1573818325996399,
+              0.12436004728078842,
+              0.11374453455209732,
+              0.11007246375083923,
+              0.10583745688199997,
+              0.10556520521640778,
+              0.10623650997877121,
+              0.10868926346302032,
+              0.11012667417526245,
+              0.11846985667943954,
+              0.10334313660860062,
+              0.10881764441728592,
+              0.10567532479763031,
+              0.11104042828083038,
+              0.11723946779966354,
+              0.12189769744873047,
+              0.11799033731222153,
+              0.12257888168096542
+            ],
+            "segmentation": "document",
+            "windowing": "non-overlapping chunks"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "tensorflow-cpu": "2.15.1",
+            "keras": "2.15.0"
+          },
+          "manifest_sha256": "4aec39604924aac8e0da5a466105b8639b58ab59d855fb238e02660fa211eff8",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "039b7d7c0e96ae8b69d514dea84b4ce9ee780f8d6ba7c7cdd68bb4163cc8a27f",
+            "model.keras": "69365000d28e9e49bcfd745e7a6076296f04491ddaec240b7fa9124fd73073b5",
+            "predictions.json": "cd0aafdf217abd8ab0b21bdd33d17d7585ab2ea3856f2ed4d96594b8f26d462d"
+          },
+          "entity_counts": {
+            "true_positive": 639,
+            "false_positive": 265,
+            "false_negative": 321
+          }
+        }
+      ],
+      "mean": {
+        "precision": 0.7009227935427532,
+        "recall": 0.6138888888888889,
+        "f1": 0.6538634430158404
+      },
+      "population_std": {
+        "precision": 0.012124500155474636,
+        "recall": 0.03834251600965458,
+        "f1": 0.02254650435363311
+      }
+    },
+    "bilstm_crf": {
+      "n_runs": 3,
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "runs": [
+        {
+          "seed": 41,
+          "metrics": {
+            "precision": 0.7151029748283753,
+            "recall": 0.6510416666666666,
+            "f1": 0.6815703380588877
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 232.99856631200055,
+          "hyperparameters": {
+            "epochs": 20,
+            "batch_size": 32,
+            "max_len": 114,
+            "vocab_size": 5000,
+            "tag2idx": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "learning_rate": 0.001
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "selected_epoch": 11,
+            "dev_loss": [
+              28.994443893432617,
+              19.33890724182129,
+              13.812347412109375,
+              11.200404167175293,
+              10.771620750427246,
+              10.603702545166016,
+              10.707023620605469,
+              10.481931686401367,
+              9.874011993408203,
+              9.92363452911377,
+              9.637916564941406,
+              10.874332427978516,
+              10.654459953308105,
+              10.599238395690918,
+              11.21331787109375,
+              12.02422046661377,
+              13.794637680053711,
+              12.711529731750488,
+              12.764923095703125,
+              13.674275398254395
+            ],
+            "segmentation": "document",
+            "windowing": "non-overlapping chunks"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "tensorflow-cpu": "2.15.1",
+            "keras": "2.15.0"
+          },
+          "manifest_sha256": "3c229cd437d0ec1d22d587db5812b5db8a101085e553e19b775dd5959d4d96b2",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "b89163df955c3d2d66908d88fb1cf820b1c05fe5f49e2d46a44661fc41a035ed",
+            "model.keras": "629ae5bc4b0a62cfd3bc18e3d692d04cc9c5ba9bf77abf283087260feb15ec84",
+            "predictions.json": "43e0851c442fe72ff94f716fa31fc15a3f01aedd88d8f77f430a57bb5d9944d3"
+          },
+          "entity_counts": {
+            "true_positive": 625,
+            "false_positive": 249,
+            "false_negative": 335
+          }
+        },
+        {
+          "seed": 42,
+          "metrics": {
+            "precision": 0.6464208242950108,
+            "recall": 0.6208333333333333,
+            "f1": 0.6333687566418704
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 238.7140740570012,
+          "hyperparameters": {
+            "epochs": 20,
+            "batch_size": 32,
+            "max_len": 114,
+            "vocab_size": 5000,
+            "tag2idx": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "learning_rate": 0.001
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "selected_epoch": 13,
+            "dev_loss": [
+              29.925373077392578,
+              22.600261688232422,
+              15.619181632995605,
+              12.268939971923828,
+              11.543336868286133,
+              10.759278297424316,
+              10.969120025634766,
+              10.391728401184082,
+              10.63371467590332,
+              10.567599296569824,
+              10.386669158935547,
+              10.347627639770508,
+              10.240187644958496,
+              11.190942764282227,
+              11.678473472595215,
+              11.565489768981934,
+              11.231396675109863,
+              11.954071998596191,
+              12.295982360839844,
+              12.74173641204834
+            ],
+            "segmentation": "document",
+            "windowing": "non-overlapping chunks"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "tensorflow-cpu": "2.15.1",
+            "keras": "2.15.0"
+          },
+          "manifest_sha256": "ccf46e1e54bbf1747f24089063ae49702830f704798833a884e9f9c3eb9a60a4",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "74e07a4e85f603178c0dcce3f99b1d72d4c575f7206e8711668fb024a9747b1f",
+            "model.keras": "1f2d02207f93927f5a2e4d3b91cabc5c86701b6e8952b5aff5ff0b930eaa0288",
+            "predictions.json": "e18c7de7400eb5f00b4a23e7e94dcabb9c6f68ee253b2a827920e2c10f104e88"
+          },
+          "entity_counts": {
+            "true_positive": 596,
+            "false_positive": 326,
+            "false_negative": 364
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "precision": 0.689727463312369,
+            "recall": 0.6854166666666667,
+            "f1": 0.6875653082549634
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 220.45650774500064,
+          "hyperparameters": {
+            "epochs": 20,
+            "batch_size": 32,
+            "max_len": 114,
+            "vocab_size": 5000,
+            "tag2idx": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "learning_rate": 0.001
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "selected_epoch": 13,
+            "dev_loss": [
+              27.735136032104492,
+              19.473011016845703,
+              12.364465713500977,
+              10.5555419921875,
+              9.73621940612793,
+              9.64586353302002,
+              9.406242370605469,
+              9.402620315551758,
+              9.651928901672363,
+              9.623881340026855,
+              9.462579727172852,
+              9.863349914550781,
+              9.189705848693848,
+              9.764175415039062,
+              9.743620872497559,
+              10.338712692260742,
+              11.454277038574219,
+              11.308521270751953,
+              11.908157348632812,
+              11.899827003479004
+            ],
+            "segmentation": "document",
+            "windowing": "non-overlapping chunks"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "tensorflow-cpu": "2.15.1",
+            "keras": "2.15.0"
+          },
+          "manifest_sha256": "bb87a7ba48bab65f064f1f8994f2458ac7bb6f99cb7da43f481feefa4edda221",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "d843ccd7f0140575869cb58c76480dcb172379d9ecc39deb0947a8db60de56db",
+            "model.keras": "5d7e4937b3c61b5bee64e01d1b9ad02410da9be3e6672540fd9ebc7cd1333044",
+            "predictions.json": "19f48df433cccaba14e010cb7c556aa1552471cd1f4ad51d6b895cd6f44960ee"
+          },
+          "entity_counts": {
+            "true_positive": 658,
+            "false_positive": 296,
+            "false_negative": 302
+          }
+        }
+      ],
+      "mean": {
+        "precision": 0.6837504208119184,
+        "recall": 0.6524305555555555,
+        "f1": 0.6675014676519071
+      },
+      "population_std": {
+        "precision": 0.02835610725823838,
+        "recall": 0.026384319779878984,
+        "f1": 0.024259244115511544
+      }
+    },
+    "transformer": {
+      "n_runs": 3,
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "runs": [
+        {
+          "seed": 41,
+          "metrics": {
+            "precision": 0.8126801152737753,
+            "recall": 0.88125,
+            "f1": 0.8455772113943028
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 2229.8964639429996,
+          "hyperparameters": {
+            "requested_revision": "e1354b7a3a09615f6aba48dfad4b7a613eef7062",
+            "resolved_revision": null,
+            "epochs": 4,
+            "batch_size": 16,
+            "learning_rate": 3e-05,
+            "max_length": 192,
+            "label2id": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "tokenizer_length": 30522,
+            "embedding_rows": 30522,
+            "pretrained_model": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+            "pretrained_checkpoint_load": "verified local safetensors conversion; source revision pinned separately"
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "best_checkpoint": "checkpoint-132",
+            "best_dev_loss": 0.04057016596198082,
+            "segmentation": "document",
+            "windowing": "non-overlapping overflow windows"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "torch": "2.4.1+cpu",
+            "transformers": "4.44.2",
+            "tokenizers": "0.19.1",
+            "accelerate": "0.34.2"
+          },
+          "manifest_sha256": "b3862f32ab8e8f452ef2e9e4fbc9f5bddc3bf30d86a75c83db5a24a64c156ead",
+          "artifact_sha256": {
+            "checkpoint/config.json": "1c3596c6a2dfb0db2236314d23e21c90d86404703cb31b1323eb663e3c52e3e7",
+            "checkpoint/model.safetensors": "ea1973ec36925dc3ea3d930d346955068894e82cee42651cd30a2f551c4ca178",
+            "checkpoint/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+            "checkpoint/tokenizer.json": "b67fc7d6eedc6786a8e4ceedada056b85f33bcd89ff5edafe0adaad292788c5d",
+            "checkpoint/tokenizer_config.json": "aa27e3d841007d8a04769817089ea8e93724064eac011e9e7ebb5e5a3477f442",
+            "checkpoint/vocab.txt": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+            "metrics.json": "76729ce7eb32462408017f9812093c0cbd86cdef9bc0edaab69218a1944c0094",
+            "predictions.json": "4e1344ef70bea062f4241b41f3b77b0047311442a2a99eb87c28477d158fe398"
+          },
+          "entity_counts": {
+            "true_positive": 846,
+            "false_positive": 195,
+            "false_negative": 114
+          }
+        },
+        {
+          "seed": 42,
+          "metrics": {
+            "precision": 0.835820895522388,
+            "recall": 0.875,
+            "f1": 0.8549618320610687
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 2177.9802881729993,
+          "hyperparameters": {
+            "requested_revision": "e1354b7a3a09615f6aba48dfad4b7a613eef7062",
+            "resolved_revision": null,
+            "epochs": 4,
+            "batch_size": 16,
+            "learning_rate": 3e-05,
+            "max_length": 192,
+            "label2id": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "tokenizer_length": 30522,
+            "embedding_rows": 30522,
+            "pretrained_model": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+            "pretrained_checkpoint_load": "verified local safetensors conversion; source revision pinned separately"
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "best_checkpoint": "checkpoint-132",
+            "best_dev_loss": 0.04219771549105644,
+            "segmentation": "document",
+            "windowing": "non-overlapping overflow windows"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "torch": "2.4.1+cpu",
+            "transformers": "4.44.2",
+            "tokenizers": "0.19.1",
+            "accelerate": "0.34.2"
+          },
+          "manifest_sha256": "0a920b5dc3c83e2f08b51a553d275634e61ca921964ed3830c3ebba1b68b2820",
+          "artifact_sha256": {
+            "checkpoint/config.json": "1c3596c6a2dfb0db2236314d23e21c90d86404703cb31b1323eb663e3c52e3e7",
+            "checkpoint/model.safetensors": "4749be98e9902acf9d5418f74ff1e01eca3b0ceb63347eac08bff4e50e58517c",
+            "checkpoint/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+            "checkpoint/tokenizer.json": "b67fc7d6eedc6786a8e4ceedada056b85f33bcd89ff5edafe0adaad292788c5d",
+            "checkpoint/tokenizer_config.json": "aa27e3d841007d8a04769817089ea8e93724064eac011e9e7ebb5e5a3477f442",
+            "checkpoint/vocab.txt": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+            "metrics.json": "0ee5e5f3f90aff4427f50746945e537d46c73004551a489033c543fd53d31ffe",
+            "predictions.json": "c92eab0d3c6ea33a4df3094763cc1a62d3dc3bf04069f357cc0ffdc22aabdf3e"
+          },
+          "entity_counts": {
+            "true_positive": 840,
+            "false_positive": 165,
+            "false_negative": 120
+          }
+        },
+        {
+          "seed": 43,
+          "metrics": {
+            "precision": 0.8180058083252663,
+            "recall": 0.8802083333333334,
+            "f1": 0.8479678876066232
+          },
+          "test_documents": 100,
+          "test_tokens": 24495,
+          "gold_mentions": 960,
+          "runtime_seconds": 2122.309245779001,
+          "hyperparameters": {
+            "requested_revision": "e1354b7a3a09615f6aba48dfad4b7a613eef7062",
+            "resolved_revision": null,
+            "epochs": 4,
+            "batch_size": 16,
+            "learning_rate": 3e-05,
+            "max_length": 192,
+            "label2id": {
+              "O": 0,
+              "B-DISEASE": 1,
+              "I-DISEASE": 2
+            },
+            "tokenizer_length": 30522,
+            "embedding_rows": 30522,
+            "pretrained_model": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+            "pretrained_checkpoint_load": "verified local safetensors conversion; source revision pinned separately"
+          },
+          "evaluation": {
+            "metric": "strict IOB2 entity micro P/R/F1",
+            "selection": "minimum official dev loss",
+            "best_checkpoint": "checkpoint-132",
+            "best_dev_loss": 0.04385925456881523,
+            "segmentation": "document",
+            "windowing": "non-overlapping overflow windows"
+          },
+          "software": {
+            "python": "3.11.18",
+            "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+            "numpy": "1.26.4",
+            "scikit-learn": "1.4.2",
+            "seqeval": "1.2.2",
+            "torch": "2.4.1+cpu",
+            "transformers": "4.44.2",
+            "tokenizers": "0.19.1",
+            "accelerate": "0.34.2"
+          },
+          "manifest_sha256": "23e3e97ffa5aec83aded5f85553c810f9d2d1cad1fd86f55a1524e815507c552",
+          "artifact_sha256": {
+            "checkpoint/config.json": "1c3596c6a2dfb0db2236314d23e21c90d86404703cb31b1323eb663e3c52e3e7",
+            "checkpoint/model.safetensors": "e8f2494cc8496dca5c080ee51aa654f2a2c0f3c541100ce3f33c4b9282b5c8a2",
+            "checkpoint/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+            "checkpoint/tokenizer.json": "b67fc7d6eedc6786a8e4ceedada056b85f33bcd89ff5edafe0adaad292788c5d",
+            "checkpoint/tokenizer_config.json": "aa27e3d841007d8a04769817089ea8e93724064eac011e9e7ebb5e5a3477f442",
+            "checkpoint/vocab.txt": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+            "metrics.json": "2b9a769ef6ee56343435d18f868026e834062c46b28477e93038519c264c2ff0",
+            "predictions.json": "a5352b6f67aa3bec817f262b4cd213a289a6d72971faec99d6f0579fda1f55dd"
+          },
+          "entity_counts": {
+            "true_positive": 845,
+            "false_positive": 188,
+            "false_negative": 115
+          }
+        }
+      ],
+      "mean": {
+        "precision": 0.8221689397071432,
+        "recall": 0.8788194444444445,
+        "f1": 0.8495023103539983
+      },
+      "population_std": {
+        "precision": 0.009895206745548508,
+        "recall": 0.0027340305118096564,
+        "f1": 0.003981927183372303
+      }
+    }
+  },
+  "status": "complete",
+  "expected_runs": 10,
+  "verified_runs": 10,
+  "verification": "Independent recomputation from exact official gold and saved predictions, with full coverage and one bundle per seed; no inference rerun or selection adjustment.",
+  "runtime_amendment": {
+    "base_frozen_plan_sha256": "b701c45db20a851063aca22f999acbd88f9052d8a0031097e1b52d60eb393db6",
+    "recorded_utc": "2026-12-27T16:11:20.623995+00:00",
+    "reason": "Original transformer seed 41 terminated by host exit 137 after one training step; no dev selection or test evaluation. All recurrent runs finished. Try memory-saving activation checkpointing without changing any frozen hyperparameter or scoring protocol.",
+    "runtime_only": {
+      "gradient_checkpointing": true,
+      "gradient_checkpointing_kwargs": {
+        "use_reentrant": false
+      }
+    },
+    "wrapper_sha256": "725472bf384d2ce1d48f3df36aeed58d28542501385f0d48f39df3975dfb8e55",
+    "all_transformer_seeds": [
+      41,
+      42,
+      43
+    ],
+    "failed_attempt_log_sha256": "97dbd528aeff537173f99795d11e03b280f185fdb3b4b12fc7a1091b0e6bbba9"
+  }
+}

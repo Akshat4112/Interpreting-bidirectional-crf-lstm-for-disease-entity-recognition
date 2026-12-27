@@ -1,6 +1,8 @@
 # Official NCBI Disease benchmark preflight
 
-This protocol is a **preparation step for issue #16**, not a results release.
+This is the original **preparation protocol for issue #16**. Its frozen
+input manifest intentionally records pre-execution status. The completed
+execution is documented in the [verified benchmark report](benchmarks/ncbi-official-2026-12-27/README.md).
 The currently supplied converted files lack an established conversion lineage;
 this new path obtains the corpus directly from the publishers and does not
 assume those existing files equal the official splits. NCBI describes its

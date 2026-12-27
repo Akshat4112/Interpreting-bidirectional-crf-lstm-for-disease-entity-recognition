@@ -1,0 +1,27 @@
+{
+  "config.json": {
+    "bytes": 385,
+    "sha256": "56bab767c02bc792897638feb8addc06d483d9c73769a5f554bbabea1f5507a1",
+    "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/config.json"
+  },
+  "vocab.txt": {
+    "bytes": 226150,
+    "sha256": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+    "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/vocab.txt"
+  },
+  "tokenizer_config.json": {
+    "bytes": 28,
+    "sha256": "53b6f42b8b8daddbdc6d3532c324187a92b46c1602bd6e8d4ad5a413b4fc90e1",
+    "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/tokenizer_config.json"
+  },
+  "LICENSE.md": {
+    "bytes": 1072,
+    "sha256": "8542b3a65414366ae3228e8f1658e538ec95f9b8855599c9c6e36751d592be66",
+    "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/LICENSE.md"
+  },
+  "pytorch_model.bin": {
+    "bytes": 440474434,
+    "sha256": "ad7bbb66376cfd6b2db3447192b034efe016337cbef135c35c411fd61b13c193",
+    "source": "https://huggingface.co/microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext/resolve/e1354b7a3a09615f6aba48dfad4b7a613eef7062/pytorch_model.bin"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "train": {
+    "documents": 592,
+    "tokens": 135701,
+    "windows": 1055,
+    "supervised": 135701
+  },
+  "dev": {
+    "documents": 100,
+    "tokens": 23969,
+    "windows": 184,
+    "supervised": 23969
+  },
+  "test": {
+    "documents": 100,
+    "tokens": 24495,
+    "windows": 191,
+    "supervised": 24495
+  }
+}
