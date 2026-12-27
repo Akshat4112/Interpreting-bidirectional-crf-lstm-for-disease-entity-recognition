@@ -1,0 +1,8 @@
+-r core.txt
+# For Linux CPU install torch from the official CPU index first (see docs).
+torch==2.4.1
+transformers==4.44.2
+huggingface-hub==0.24.7
+accelerate==0.34.2
+captum==0.7.0
+lime==0.2.0.1

@@ -58,81 +58,108 @@ def parse_args() -> argparse.Namespace:
 
 
 def encode_split(ds: NERDataset, tokenizer, label2id, max_length: int):
+    """Encode all overflow windows, retaining word/sample offsets.
+
+    Windows do not overlap. Only word-start subtokens receive supervision;
+    continuation pieces are ignored. Full-word predictions are reconstructed
+    using offsets, even when a word itself crosses a window boundary.
+    """
     import torch
     from torch.utils.data import Dataset
 
-    class TaggedDataset(Dataset):
-        def __init__(self, sents, tags):
-            self.sents = sents
-            self.tags = tags
+    if len(ds.sentences) != len(ds.tags) or not ds.sentences:
+        raise ValueError("Dataset must contain aligned nonempty sequences")
+    if max_length <= tokenizer.num_special_tokens_to_add(pair=False):
+        raise ValueError("max_length leaves no room for word tokens")
+    for words, labels in zip(ds.sentences, ds.tags):
+        if not words or len(words) != len(labels):
+            raise ValueError("Sequences must be nonempty and token aligned")
+        if set(labels) - label2id.keys():
+            raise ValueError("Dataset contains unknown gold labels")
 
+    enc = tokenizer(ds.sentences, is_split_into_words=True,
+                    padding="max_length", truncation=True, max_length=max_length,
+                    return_overflowing_tokens=True, return_offsets_mapping=True)
+    mapping = enc["overflow_to_sample_mapping"]
+    word_ids = [enc.word_ids(batch_index=i) for i in range(len(mapping))]
+    offsets = enc["offset_mapping"]
+    fields = [k for k in enc if k not in ("overflow_to_sample_mapping", "offset_mapping")]
+    covered = [set() for _ in ds.sentences]
+    items = []
+    for window, sample in enumerate(mapping):
+        aligned = []
+        for wid, offset in zip(word_ids[window], offsets[window]):
+            if wid is None or offset[0] != 0:
+                aligned.append(-100)
+            else:
+                if wid in covered[sample]:
+                    raise ValueError("Duplicate word-start token across windows")
+                covered[sample].add(wid)
+                aligned.append(label2id[ds.tags[sample][wid]])
+        item = {key: torch.tensor(enc[key][window], dtype=torch.long) for key in fields}
+        item["labels"] = torch.tensor(aligned, dtype=torch.long)
+        # A window consisting solely of a very long word's continuation can
+        # produce an all-ignore batch and NaN loss. Reject it explicitly.
+        if all(label == -100 for label in aligned):
+            raise ValueError("A word spans a complete context window; increase max_length")
+        items.append(item)
+    if any(ids != set(range(len(words))) for ids, words in zip(covered, ds.sentences)):
+        raise ValueError("Tokenizer omitted one or more original words")
+
+    class TaggedDataset(Dataset):
         def __len__(self):
-            return len(self.sents)
+            return len(items)
 
         def __getitem__(self, idx):
-            words = self.sents[idx]
-            labels = self.tags[idx]
-            enc = tokenizer(
-                words,
-                is_split_into_words=True,
-                return_offsets_mapping=False,
-                padding="max_length",
-                truncation=True,
-                max_length=max_length,
-                return_tensors="pt",
-            )
-            word_ids = enc.word_ids()
-            aligned = []
-            prev_word = None
-            for wid in word_ids:
-                if wid is None:
-                    aligned.append(-100)
-                elif wid != prev_word:
-                    aligned.append(label2id[labels[wid]])
-                else:
-                    # subsequent subword tokens of same word: same label, but
-                    # convert B- to I- so seqeval-side decoding stays consistent
-                    lab = labels[wid]
-                    if lab.startswith("B-"):
-                        lab = "I-" + lab.split("-", 1)[1]
-                    aligned.append(label2id[lab])
-                prev_word = wid
-            item = {k: v.squeeze(0) for k, v in enc.items()}
-            item["labels"] = torch.tensor(aligned, dtype=torch.long)
-            return item
+            return items[idx]
 
-    return TaggedDataset(ds.sentences, ds.tags)
+    result = TaggedDataset()
+    result.sample_mapping = list(mapping)
+    result.word_ids = word_ids
+    result.offsets = offsets
+    return result
 
 
-def predict_to_word_tags(
-    trainer,
-    eval_dataset,
-    raw_ds: NERDataset,
-    tokenizer,
-    id2label: dict[int, str],
-) -> list[list[str]]:
-    """Map sub-word predictions back to per-word tags (one tag per
-    original word, taken from the first sub-token). Required for
-    seqeval, since IOB tags are defined at the word level."""
+def predict_to_word_tags(trainer, eval_dataset, raw_ds, tokenizer, id2label):
+    """Reconstruct one prediction for every original word from all windows."""
     import numpy as np
 
     out = trainer.predict(eval_dataset)
-    pred_ids = np.argmax(out.predictions, axis=-1)
-    word_tags: list[list[str]] = []
-    for sent_idx, words in enumerate(raw_ds.sentences):
-        enc = tokenizer(words, is_split_into_words=True, truncation=True,
-                        max_length=eval_dataset[0]["input_ids"].shape[0],
-                        padding="max_length")
-        word_ids = enc.word_ids()
-        seen = set()
-        per_word: list[str] = ["O"] * len(words)
-        for tok_pos, wid in enumerate(word_ids):
-            if wid is None or wid in seen or wid >= len(words):
-                continue
-            seen.add(wid)
-            per_word[wid] = id2label[int(pred_ids[sent_idx][tok_pos])]
-        word_tags.append(per_word)
-    return word_tags
+    logits = out.predictions[0] if isinstance(out.predictions, tuple) else out.predictions
+    pred_ids = np.argmax(logits, axis=-1)
+    if len(pred_ids) != len(eval_dataset):
+        raise ValueError("Prediction/window count mismatch")
+    tags = [[None] * len(words) for words in raw_ds.sentences]
+    for window, sample in enumerate(eval_dataset.sample_mapping):
+        for pos, (wid, offset) in enumerate(zip(eval_dataset.word_ids[window],
+                                               eval_dataset.offsets[window])):
+            if wid is not None and offset[0] == 0:
+                if tags[sample][wid] is not None:
+                    raise ValueError("Duplicate word prediction")
+                tags[sample][wid] = id2label[int(pred_ids[window, pos])]
+    if any(tag is None for sequence in tags for tag in sequence):
+        raise ValueError("Missing predictions for original words")
+    return tags
+
+
+def make_training_arguments(args, *, has_dev):
+    """Construct arguments against the pinned Transformers API."""
+    from transformers import TrainingArguments
+    return TrainingArguments(
+        output_dir=args.output_dir,
+        num_train_epochs=args.epochs,
+        per_device_train_batch_size=args.batch_size,
+        per_device_eval_batch_size=args.batch_size,
+        learning_rate=args.learning_rate,
+        eval_strategy="epoch" if has_dev else "no",
+        save_strategy="epoch",
+        logging_steps=50,
+        seed=args.seed,
+        report_to=[],
+        load_best_model_at_end=has_dev,
+        metric_for_best_model="eval_loss" if has_dev else None,
+    )
+
 
 
 def main() -> None:
@@ -169,21 +196,7 @@ def main() -> None:
     dev_enc = encode_split(dev_ds, tokenizer, label2id, args.max_length) if dev_ds else None
     test_enc = encode_split(test_ds, tokenizer, label2id, args.max_length)
 
-    targs = TrainingArguments(
-        output_dir=args.output_dir,
-        num_train_epochs=args.epochs,
-        per_device_train_batch_size=args.batch_size,
-        per_device_eval_batch_size=args.batch_size,
-        learning_rate=args.learning_rate,
-        eval_strategy="epoch" if dev_enc is not None else "no",
-        save_strategy="epoch",
-        logging_steps=50,
-        seed=args.seed,
-        report_to=[],
-        load_best_model_at_end=dev_enc is not None,
-        metric_for_best_model="eval_loss" if dev_enc is not None else None,
-        output_attentions=False,
-    )
+    targs = make_training_arguments(args, has_dev=dev_enc is not None)
 
     trainer = Trainer(
         model=model,
@@ -207,6 +220,9 @@ def main() -> None:
                 "precision": metrics["precision"],
                 "recall": metrics["recall"],
                 "f1": metrics["f1"],
+                "test_tokens": sum(map(len, test_ds.sentences)),
+                "predicted_tokens": sum(map(len, word_pred)),
+                "test_windows": len(test_enc),
             },
             f, indent=2,
         )

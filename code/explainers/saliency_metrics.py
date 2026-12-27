@@ -13,7 +13,7 @@ report:
   - rank_agreement_at_k:    |{i : i in top_k(a) and rank_a(i) == rank_b(i)}| / k
                             (overlap *and* same internal ordering)
   - sign_agreement:         fraction of tokens where sign(a_i) == sign(b_i)
-  - signed_rank_agreement_at_k: feature_agreement, but pairs only count
+  - signed_rank_agreement_at_k: rank_agreement, but pairs only count
                                 if their signs also match
   - rank_correlation:       Spearman over the full vector (no top-k cut)
 
@@ -31,6 +31,33 @@ from typing import Iterable, Sequence
 Vec = Sequence[float]
 
 
+def _validate(a: Vec, b: Vec) -> None:
+    if len(a) != len(b):
+        raise ValueError(f"length mismatch: {len(a)} vs {len(b)}")
+    if any(not math.isfinite(x) for x in (*a, *b)):
+        raise ValueError("Attributions must contain finite values")
+
+
+def _validate_k(k: int) -> None:
+    if not isinstance(k, int) or isinstance(k, bool) or k < 0:
+        raise ValueError("k must be a nonnegative integer")
+
+
+def _average_ranks(v: Vec) -> list[float]:
+    order = sorted(range(len(v)), key=lambda i: v[i])
+    ranks = [0.0] * len(v)
+    start = 0
+    while start < len(v):
+        end = start + 1
+        while end < len(v) and v[order[end]] == v[order[start]]:
+            end += 1
+        rank = (start + end - 1) / 2
+        for i in order[start:end]:
+            ranks[i] = rank
+        start = end
+    return ranks
+
+
 def _topk_indices(v: Vec, k: int) -> list[int]:
     """Indices of the k largest values in `v` (descending order)."""
     n = len(v)
@@ -39,7 +66,11 @@ def _topk_indices(v: Vec, k: int) -> list[int]:
 
 
 def _ranks_desc(v: Vec) -> list[int]:
-    """Dense rank (0 = largest) over `v`. Ties broken by index."""
+    """Ordinal rank (0 = largest). Top-k ties use original token index.
+
+    This deterministic policy is for top-k metrics only; Spearman uses
+    average ranks and treats constant vectors as undefined.
+    """
     n = len(v)
     order = sorted(range(n), key=lambda i: -v[i])
     ranks = [0] * n
@@ -53,9 +84,9 @@ def _ranks_desc(v: Vec) -> list[int]:
 # ---------------------------------------------------------------------------
 
 def feature_agreement_at_k(a: Vec, b: Vec, k: int) -> float:
-    if len(a) != len(b):
-        raise ValueError(f"length mismatch: {len(a)} vs {len(b)}")
-    if k <= 0 or len(a) == 0:
+    _validate(a, b)
+    _validate_k(k)
+    if k == 0 or len(a) == 0:
         return float("nan")
     k = min(k, len(a))
     ta = set(_topk_indices(a, k))
@@ -64,9 +95,9 @@ def feature_agreement_at_k(a: Vec, b: Vec, k: int) -> float:
 
 
 def rank_agreement_at_k(a: Vec, b: Vec, k: int) -> float:
-    if len(a) != len(b):
-        raise ValueError(f"length mismatch: {len(a)} vs {len(b)}")
-    if k <= 0 or len(a) == 0:
+    _validate(a, b)
+    _validate_k(k)
+    if k == 0 or len(a) == 0:
         return float("nan")
     k = min(k, len(a))
     ra = _ranks_desc(a)
@@ -76,10 +107,11 @@ def rank_agreement_at_k(a: Vec, b: Vec, k: int) -> float:
 
 
 def sign_agreement(a: Vec, b: Vec, *, eps: float = 0.0) -> float:
-    if len(a) != len(b):
-        raise ValueError(f"length mismatch: {len(a)} vs {len(b)}")
-    if not a:
+    _validate(a, b)
+    if len(a) == 0:
         return float("nan")
+    if not math.isfinite(eps) or eps < 0:
+        raise ValueError("eps must be finite and nonnegative")
     def s(x: float) -> int:
         if x > eps:
             return 1
@@ -90,29 +122,28 @@ def sign_agreement(a: Vec, b: Vec, *, eps: float = 0.0) -> float:
 
 
 def signed_rank_agreement_at_k(a: Vec, b: Vec, k: int) -> float:
-    if len(a) != len(b):
-        raise ValueError(f"length mismatch: {len(a)} vs {len(b)}")
-    if k <= 0 or len(a) == 0:
+    _validate(a, b)
+    _validate_k(k)
+    if k == 0 or len(a) == 0:
         return float("nan")
     k = min(k, len(a))
-    ta = _topk_indices(a, k)
-    tb_set = set(_topk_indices(b, k))
-    matches = 0
-    for i in ta:
-        if i in tb_set and ((a[i] >= 0) == (b[i] >= 0)):
-            matches += 1
+    ra, rb = _ranks_desc(a), _ranks_desc(b)
+    def sign(x):
+        return (x > 0) - (x < 0)
+    matches = sum(1 for i in range(len(a))
+                  if ra[i] < k and rb[i] < k and ra[i] == rb[i]
+                  and sign(a[i]) == sign(b[i]))
     return matches / k
 
 
 def rank_correlation(a: Vec, b: Vec) -> float:
     """Spearman rank correlation. NaN if either vector has zero variance."""
-    if len(a) != len(b):
-        raise ValueError(f"length mismatch: {len(a)} vs {len(b)}")
+    _validate(a, b)
     n = len(a)
     if n < 2:
         return float("nan")
-    ra = _ranks_desc(a)
-    rb = _ranks_desc(b)
+    ra = _average_ranks(a)
+    rb = _average_ranks(b)
     mean = (n - 1) / 2
     num = sum((ra[i] - mean) * (rb[i] - mean) for i in range(n))
     da = math.sqrt(sum((ra[i] - mean) ** 2 for i in range(n)))
@@ -139,12 +170,26 @@ def pairwise_table(
     `k` is None for `sign_agreement` and `rank_correlation`.
     """
     methods = sorted(explanations.keys())
+    k_values = tuple(k_values)
+    for k in k_values:
+        _validate_k(k)
     rows: list[dict] = []
     for i, ma in enumerate(methods):
         for mb in methods[i + 1:]:
             a = explanations[ma]
             b = explanations[mb]
-            base = {"sentence_id": sentence_id, "method_a": ma, "method_b": mb}
+            _validate(a, b)
+            valid = len(a) >= 2 and len(set(a)) > 1 and len(set(b)) > 1
+            base = {"sentence_id": sentence_id, "method_a": ma, "method_b": mb,
+                    "valid": valid,
+                    "invalid_reason": "" if valid else "constant_or_too_short"}
+            if not valid:
+                for metric, k in [("rank_correlation", None), ("sign_agreement", None)] + [
+                    (metric, k) for k in k_values for metric in
+                    ("feature_agreement", "rank_agreement", "signed_rank_agreement")
+                ]:
+                    rows.append({**base, "metric": metric, "k": k, "value": float("nan")})
+                continue
             rows.append({**base, "metric": "rank_correlation", "k": None,
                          "value": rank_correlation(a, b)})
             rows.append({**base, "metric": "sign_agreement", "k": None,

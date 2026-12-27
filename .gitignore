@@ -1,5 +1,22 @@
+# Python/runtime environments
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+.venv*/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+# Notebook and experiment runtime artifacts
 .ipynb_checkpoints/
 wandb/
+*.log
+# Generated models, encoders and benchmark outputs
+*.h5
+*.keras
+/models/
+/results/
+/data/*.pkl
+# Editor/OS files
+.DS_Store
+.idea/
+.vscode/

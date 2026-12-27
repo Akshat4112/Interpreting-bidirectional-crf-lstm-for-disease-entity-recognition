@@ -130,37 +130,9 @@ def attention_token_importance(words: list[str], attn_matrix: np.ndarray,
 # Agreement metrics
 # ---------------------------------------------------------------------------
 
-def spearman(a: list[float], b: list[float]) -> float:
-    if len(a) != len(b) or len(a) < 2:
-        return float("nan")
-    ar = _rank(a)
-    br = _rank(b)
-    n = len(a)
-    mean = (n - 1) / 2
-    num = sum((ar[i] - mean) * (br[i] - mean) for i in range(n))
-    denom_a = math.sqrt(sum((ar[i] - mean) ** 2 for i in range(n)))
-    denom_b = math.sqrt(sum((br[i] - mean) ** 2 for i in range(n)))
-    if denom_a == 0 or denom_b == 0:
-        return float("nan")
-    return num / (denom_a * denom_b)
-
-
-def _rank(xs: list[float]) -> list[float]:
-    indexed = sorted(range(len(xs)), key=lambda i: xs[i])
-    ranks = [0.0] * len(xs)
-    for r, i in enumerate(indexed):
-        ranks[i] = float(r)
-    return ranks
-
-
-def topk_overlap(a: list[float], b: list[float], k: int = 3) -> float:
-    if len(a) < k or len(b) < k:
-        k = min(len(a), len(b))
-    if k == 0:
-        return float("nan")
-    ta = set(sorted(range(len(a)), key=lambda i: -a[i])[:k])
-    tb = set(sorted(range(len(b)), key=lambda i: -b[i])[:k])
-    return len(ta & tb) / k
+# Shared, tie-aware implementations. Invalid/constant vectors are undefined.
+from explainers.saliency_metrics import rank_correlation as spearman
+from explainers.saliency_metrics import feature_agreement_at_k as topk_overlap
 
 
 def deletion_auc(words: list[str], importances: list[float], score_fn) -> float:
