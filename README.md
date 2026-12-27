@@ -16,7 +16,8 @@ attribution and agreement between explanation methods.
 
 <a id="research-status"></a>
 **Status: research preview; correctness and reproducibility improvements are under review.**
-There is no verified release benchmark for the refactored models yet.
+The full multi-model release benchmark remains incomplete. The deterministic
+baseline has a verified official-corpus result; neural results are still pending.
 Historical accuracy values and checkpoints must not be interpreted as
 held-out entity-level F1 results for the current implementation.
 
@@ -36,7 +37,7 @@ background `O` class; they are not substitutes for entity-level results.
 
 | Experiment | Verified held-out release results |
 | --- | --- |
-| Word-level Naive Bayes | Pending corrected full-corpus run |
+| Word-level Naive Bayes | Official conversion: P 0.6117 / R 0.3594 / F1 0.4528; 100 abstracts, 24,495 tokens |
 | BiLSTM | Pending |
 | BiLSTM-CRF | Pending |
 | BioBERT / PubMedBERT | Pending |
@@ -141,7 +142,10 @@ appropriate authorized data and verify its terms before use. A pinned, source-ve
 Keep official development data separate for model/checkpoint selection and
 reserve test data for the final frozen evaluation. The recurrent and transformer entry points select their checkpoint on the
 official development split, then score the saved checkpoint once on test data.
-The full corpus benchmarks remain unexecuted.
+The frozen official benchmark is in progress. The deterministic baseline has
+completed; seeded neural groups remain incomplete. See the
+[execution report](docs/benchmarks/ncbi-official-2026-12-27/README.md).
+No seeded mean is reported until all three required runs verify.
 
 ## Run the baselines
 

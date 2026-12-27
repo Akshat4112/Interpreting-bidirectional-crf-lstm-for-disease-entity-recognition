@@ -1,0 +1,17 @@
+{
+  "id": "microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext",
+  "sha": "e1354b7a3a09615f6aba48dfad4b7a613eef7062",
+  "pipeline_tag": "fill-mask",
+  "safetensors": null,
+  "license": "mit",
+  "files": [
+    ".gitattributes",
+    "LICENSE.md",
+    "README.md",
+    "config.json",
+    "flax_model.msgpack",
+    "pytorch_model.bin",
+    "tokenizer_config.json",
+    "vocab.txt"
+  ]
+}
