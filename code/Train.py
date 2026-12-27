@@ -85,23 +85,49 @@ class Encoder:
         unk = self.word2idx["UNK"]
         pad_w = self.word2idx["PAD"]
         pad_y = self.tag2idx.get("O", 0)
-        X = [[self.word2idx.get(w, unk) for w in s] for s in ds.sentences]
-        y = [[self.tag2idx.get(t, pad_y) for t in ts] for ts in ds.tags]
-        X = pad_sequences(maxlen=self.max_len, sequences=X, padding="post", value=pad_w)
-        y = pad_sequences(maxlen=self.max_len, sequences=y, padding="post", value=pad_y)
+        if self.max_len < 1:
+            raise ValueError("max_len must be positive")
+        if len(ds.sentences) != len(ds.tags):
+            raise ValueError("Sentence/tag sequence count mismatch")
+        X, y = [], []
+        for words, tags in zip(ds.sentences, ds.tags):
+            if not words or len(words) != len(tags):
+                raise ValueError("Sequences must be nonempty and token aligned")
+            unknown = set(tags) - self.tag2idx.keys()
+            if unknown:
+                raise ValueError(f"Unknown gold labels: {sorted(unknown)}")
+            for start in range(0, len(words), self.max_len):
+                X.append([self.word2idx.get(w, unk) for w in words[start:start+self.max_len]])
+                y.append([self.tag2idx[t] for t in tags[start:start+self.max_len]])
+        if not X:
+            raise ValueError("Dataset must contain at least one sequence")
+        X = pad_sequences(maxlen=self.max_len, sequences=X, padding="post",
+                          truncating="post", value=pad_w)
+        y = pad_sequences(maxlen=self.max_len, sequences=y, padding="post",
+                          truncating="post", value=pad_y)
         return X, y
 
-    def decode_predictions(
-        self,
-        ds: NERDataset,
-        pred_ids: np.ndarray,
-    ) -> list[list[str]]:
-        """Trim padded predictions back to original sentence lengths."""
+    def decode_predictions(self, ds: NERDataset, pred_ids: np.ndarray) -> list[list[str]]:
+        """Reassemble nonoverlapping chunks into complete original sequences."""
         idx2tag = self.idx2tag
-        out: list[list[str]] = []
-        for sent, row in zip(ds.sentences, pred_ids):
-            n = min(len(sent), self.max_len)
-            out.append([idx2tag.get(int(row[i]), "O") for i in range(n)])
+        out, cursor = [], 0
+        for sent in ds.sentences:
+            tags = []
+            for start in range(0, len(sent), self.max_len):
+                if cursor >= len(pred_ids):
+                    raise ValueError("Missing chunk predictions")
+                n = min(len(sent) - start, self.max_len)
+                row = pred_ids[cursor]
+                if len(row) < n:
+                    raise ValueError("Chunk prediction is shorter than its input")
+                for value in row[:n]:
+                    if int(value) not in idx2tag:
+                        raise ValueError(f"Unknown predicted label id: {value}")
+                    tags.append(idx2tag[int(value)])
+                cursor += 1
+            out.append(tags)
+        if cursor != len(pred_ids):
+            raise ValueError("Unexpected extra chunk predictions")
         return out
 
     def save(self, root: str = "../data") -> None:
