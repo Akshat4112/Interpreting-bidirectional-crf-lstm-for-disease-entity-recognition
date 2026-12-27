@@ -1,112 +1,51 @@
-''' 
-Project: Explaining LSTM-CRF models based NER Systems
-Version: 0.1
-Author: Akshat Gupta
-'''
+"""Optional recurrent softmax LIME adapter.
 
-import pickle
-from eli5.lime import TextExplainer
-from eli5.lime.samplers import MaskingTextSampler
-from tensorflow.keras.utils import pad_sequences
-from tensorflow import keras
-import eli5
-import pandas as pd
-import ast
+Historical ELI5/GALE code can be found in repository history. CRF decoded tag
+IDs are not probabilities and are deliberately rejected by this adapter.
+"""
+from __future__ import annotations
 
-'''
-To Create NER Explainer using LIME
-'''
-class NERExplainerGenerator(object):
-    #Loading model, word2idx, tag2idx, and idx2tag
+import numpy as np
+from explainers.local_surrogate import positional_lime
+
+
+def canonical_tag(tag):
+    return str(tag).strip().lstrip("|").strip().upper()
+
+
+class NERExplainerGenerator:
     def __init__(self, model, word2idx, tag2idx, max_len):
-        self.model = model
-        self.word2idx = word2idx
-        self.tag2idx = tag2idx
-        self.idx2tag = {v: k for k,v in tag2idx.items()}
-        self.max_len = max_len
-        
-    # Add Padding and UNK token to make data ready for futher process
-    def _preprocess(self, texts):
-        X = [[self.word2idx.get(w, self.word2idx["UNK"]) for w in t.split()]
-             for t in texts]
-        X = pad_sequences(maxlen=self.max_len, sequences=X,
-                          padding="post", value=self.word2idx["PAD"])
-        return X
-    
-    # To get prediction from model
+        self.model, self.word2idx, self.max_len = model, word2idx, max_len
+        self.tag2idx = {canonical_tag(k): v for k, v in tag2idx.items()}
+        if len(self.tag2idx) != len(tag2idx):
+            raise ValueError("duplicate canonical labels")
+        self.idx2tag = {v: k for k, v in self.tag2idx.items()}
+
+    def _predict_position(self, sequences, word_index):
+        x = np.full((len(sequences), self.max_len), self.word2idx["PAD"], dtype=int)
+        for i, words in enumerate(sequences):
+            if not 0 <= word_index < len(words) <= self.max_len:
+                raise ValueError("target/window mismatch")
+            x[i, :len(words)] = [self.word2idx.get(w, self.word2idx["UNK"]) for w in words]
+        p = np.asarray(self.model.predict(x, verbose=0))
+        if p.ndim != 3 or p.shape[:2] != x.shape or p.shape[2] != len(self.tag2idx):
+            raise ValueError("softmax token probabilities required; decoded CRF IDs unsupported")
+        p = p[:, word_index, :]
+        if not np.isfinite(p).all() or (p < 0).any() or (p > 1).any() or not np.allclose(p.sum(1), 1):
+            raise ValueError("model output is not normalized probability")
+        return p
+
     def get_predict_function(self, word_index):
-        def predict_func(texts):
-            X = self._preprocess(texts)
-            p = self.model.predict(X)
-            return p[:,word_index,:]
-        return predict_func
+        return lambda texts: self._predict_position([t.split() for t in texts], word_index)
 
-# To generate explanation for the sentence text
-def explaination_generator(text):
+    def explain(self, words, target_word_idx, target_tag, *, seed=42, n_samples=256):
+        target = self.tag2idx[canonical_tag(target_tag)]
+        def score(masks):
+            perturbed = [[w if keep else "UNK" for w, keep in zip(words, mask)]
+                         for mask in masks]
+            return self._predict_position(perturbed, target_word_idx)[:, target]
+        return positional_lime(len(words), score, seed=seed, n_samples=n_samples)
 
-    model  = keras.models.load_model('../models/ckpt1658660485.8331368.h5')
-    with open('../data/word2idx.pkl', "rb") as f:
-        word2idx = pickle.load(f)
 
-    with open('../data/tag2idx.pkl', "rb") as f1:
-        tag2idx = pickle.load(f1)
-
-    #Setting explainer properties
-    max_len = 114
-    explainer_generator = NERExplainerGenerator(model, word2idx, tag2idx, max_len)
-    word_index = 2
-    predict_func = explainer_generator.get_predict_function(word_index=word_index)
-    sampler = MaskingTextSampler(
-        replacement="UNK",
-        max_replace=0.7,
-        token_pattern=None,
-        bow=False
-    )
-
-    
-    samples, similarity = sampler.sample_near(text, n_samples=4)
-    print("Input is: ",samples)
-    print("Fitting Explainer...")
-    print("----------------------------------------------")
-    te = TextExplainer(sampler=sampler,position_dependent=True,random_state=42)
-    
-    word_importance = {}
-    word_importance["B"] = []
-    word_importance["I"] = []
-    word_importance["O"] = []
-
-    try:
-        clf = te.fit(text, predict_func)
-        explaination = te.explain_prediction(target_names=list(explainer_generator.idx2tag.values()),top_targets=3)
-        exp = eli5.formatters.format_as_dict(explaination)
-        features = exp['targets']
-        print("----------------------------------------------")
-        print("Model Fitting Completed")
-  
-        for item in features:
-            for ite in item['feature_weights']['pos']:
-                word = ite['feature'].split()
-                del(word[0])
-                word = ''.join(word)
-                if item['target'] == '|B-DISEASE\n':
-                    word_importance["B"].append(word)           
-                elif item['target'] == '|I-DISEASE\n':
-                    word_importance["I"].append(word)           
-                elif item['target'] == '|O\n':
-                    word_importance["O"].append(word)           
-    except Exception as e:
-        print(e)
-
-        # Words with negative weights
-        # for ite in item['feature_weights']['neg']:
-        #     word = ite['feature'].split()
-        #     del(word[0])
-        #     word = ''.join(word)
-        #     if item['target'] == '|B-DISEASE\n':
-        #         word_importance["B"].append(word)           
-        #     elif item['target'] == '|I-DISEASE\n':
-        #         word_importance["I"].append(word)           
-        #     elif item['target'] == '|O\n':
-        #         word_importance["O"].append(word)           
-        
-    return word_importance
+def explaination_generator(*args, **kwargs):
+    raise NotImplementedError("Use the explicit NERExplainerGenerator with a verified run bundle")

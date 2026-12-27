@@ -205,15 +205,17 @@ Shared encoder paths and historical checkpoint loading remain under repair.
 
 ## Explanation experiments and remaining work
 
-Explanation modules are experimental. The existing study driver must not
-be used to support a cross-domain or faithfulness conclusion until the
-following tracked work is complete:
+Explanation modules are experimental. The fixed-target study uses one
+verified transformer checkpoint per dataset, position-dependent local
+surrogate scores, Integrated Gradients and unsigned attention diagnostics.
+See [explanation protocol and output schema](docs/explanation-study.md).
+The driver requires checkpoint-specific provenance bundles (#11) and
+authorized local datasets; it is not evidence of full-corpus results.
 
-- [Same-model, fixed-target explanations (#7)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/7)
-- [Separate domain/bucket summaries and actual faithfulness outputs (#8)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/8)
-- [Checkpoint-specific encoders and run provenance (#11)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/11)
-- [Canonical labels, positional LIME features and explicit failures (#12)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/12)
-- [Frozen, verified held-out benchmark release (#16)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/16)
+The same-checkpoint protocol, domain-specific summaries, explicit failures
+and faithfulness outputs address the engineering concerns in #7, #8 and #12.
+A separate independent-domain statistical protocol and verified held-out
+benchmark release (#16) remain outside this implementation.
 
 The earlier GALE goal is historical project scope, not a verified working
 implementation. Attention weights alone do not establish causal feature
