@@ -72,8 +72,7 @@ not share the recurrent encoder shown above.
 
 Training and held-out evaluation use separate splits. Model outputs are
 mapped back to complete original token sequences before entity scoring.
-Model selection on the official development split remains a limitation
-of the recurrent entry point, described below.
+The recurrent and transformer entry points select checkpoints on development data; the final held-out evaluation is still pending.
 
 ```mermaid
 flowchart TD
@@ -137,13 +136,12 @@ The precise upstream revision, conversion process and redistribution terms
 of the supplied disease and gene files still need verification. The MIT
 license covers this project's code; it does not establish third-party
 dataset or model licensing. BC5CDR and CoNLL-2003 are not supplied: obtain
-appropriate authorized data and verify its terms before use. The repository
-does not currently provide the conversion scripts referenced in older docs.
+appropriate authorized data and verify its terms before use. A pinned, source-verified official NCBI conversion path now exists independently of those historical files. See [official benchmark preflight](docs/official-benchmark-protocol.md) and [input manifest](docs/ncbi-official-preflight.json). It removes one exact training duplicate, retains all test documents, and records the explicit train-only annotation discrepancies.
 
 Keep official development data separate for model/checkpoint selection and
-reserve test data for the final frozen evaluation. The recurrent entry point
-still uses an internal training validation slice; official-dev integration
-and complete run manifests remain part of the reproducibility work.
+reserve test data for the final frozen evaluation. The recurrent and transformer entry points select their checkpoint on the
+official development split, then score the saved checkpoint once on test data.
+The full corpus benchmarks remain unexecuted.
 
 ## Run the baselines
 
@@ -161,6 +159,7 @@ Word-level Naive Bayes, with metrics, coverage and input SHA-256 output:
 
 ```sh
 python code/main_NB.py --out models/nb-metrics.json
+# For the final frozen official run, pass the verified train/test paths and --segment document.
 ```
 
 The baseline predicts words independently and does not enforce BIO sequence
@@ -201,19 +200,24 @@ Do not tune hyperparameters against the test metrics.
 Recurrent windows and transformer overflow windows require the full-token
 coverage fix in PR #20. Short windows limit context at their boundaries;
 coverage preservation alone does not establish unchanged model quality.
-Shared encoder paths and historical checkpoint loading remain under repair.
+New runs write immutable-name bundles with checkpoint-specific encoder or
+tokenizer, manifests, normalized split fingerprints and predictions. See
+[run bundle documentation](docs/run-bundles.md); use the exact manifest
+path, not a legacy weight-file glob. The fixed-target explanation driver accepts only verified transformer bundles; historical explanation implementations remain unsupported.
 
 ## Explanation experiments and remaining work
 
-Explanation modules are experimental. The existing study driver must not
-be used to support a cross-domain or faithfulness conclusion until the
-following tracked work is complete:
+Explanation modules are experimental. The fixed-target study uses one
+verified transformer checkpoint per dataset, position-dependent local
+surrogate scores, Integrated Gradients and unsigned attention diagnostics.
+See [explanation protocol and output schema](docs/explanation-study.md).
+The driver requires checkpoint-specific provenance bundles (#11) and
+authorized local datasets; it is not evidence of full-corpus results.
 
-- [Same-model, fixed-target explanations (#7)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/7)
-- [Separate domain/bucket summaries and actual faithfulness outputs (#8)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/8)
-- [Checkpoint-specific encoders and run provenance (#11)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/11)
-- [Canonical labels, positional LIME features and explicit failures (#12)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/12)
-- [Frozen, verified held-out benchmark release (#16)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/16)
+The same-checkpoint protocol, domain-specific summaries, explicit failures
+and faithfulness outputs address the engineering concerns in #7, #8 and #12.
+A separate independent-domain statistical protocol and verified held-out
+benchmark release (#16) remain outside this implementation.
 
 The earlier GALE goal is historical project scope, not a verified working
 implementation. Attention weights alone do not establish causal feature
