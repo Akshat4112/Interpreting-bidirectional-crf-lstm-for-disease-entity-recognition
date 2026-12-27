@@ -50,17 +50,18 @@ missing seeds, attempts and failure status. The document's `incomplete` status
 is intentional. The two initial BiLSTM seeds are running; remaining recurrent
 seeds are queued. The first transformer attempt was externally terminated with
 exit code `-9` before its first training step. That attempt and its logs remain
-local; retry uses the unchanged frozen configuration after the recurrent jobs
-finish, avoiding concurrent neural training. No cause beyond the observed
+local; a dependency-waiting local pipeline will retry the unchanged frozen
+configuration once after the recurrent jobs finish, avoiding concurrent
+neural training. No cause beyond the observed
 termination is asserted, and no fabricated transformer score is supplied.
 
 ## Validation and reproduction
 
 The frozen source passed all 42 distinct regression checks across the core,
 TensorFlow and transformer environments. Optional-framework tests run in their
-appropriate environment; they skip in the other environments. Five additional
+appropriate environment; they skip in the other environments. Six additional
 reporter checks verify missing-seed handling, population deviation, strict
-entity counts, duplicate/unknown seeds and changed metrics-file rejection.
+entity counts, duplicate/unknown seeds and changed metrics-file rejection, and wrong training-split fingerprints.
 
 Obtain the authorized official inputs using the
 [preparation protocol](../../official-benchmark-protocol.md). Recreate the

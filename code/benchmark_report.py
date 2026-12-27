@@ -8,7 +8,7 @@ from pathlib import Path
 import statistics
 
 from data_loader import load_iob
-from run_artifacts import validate_manifest
+from run_artifacts import validate_manifest, split_fingerprints
 
 SEEDS = (41,42,43)
 MODELS = ('naive_bayes','bilstm','bilstm_crf','pubmedbert')
@@ -69,6 +69,14 @@ def verified_metrics_path(status):
     return path
 
 
+def verify_splits(actual,expected):
+    if set(actual)!=set(expected):
+        raise ValueError('Run split inventory differs from the frozen corpus')
+    for split,reference in expected.items():
+        if any(actual[split].get(key)!=reference[key] for key in ('sha256','sequences','tokens')):
+            raise ValueError(f'Run {split} fingerprint differs from the frozen corpus')
+
+
 def collect(root):
     root=Path(root).resolve()
     freeze=json.loads((root/'freeze.json').read_text())
@@ -85,7 +93,10 @@ def collect(root):
     for env,sha in freeze['lock_sha256'].items():
         if digest(root/f'{env}-installed.txt')!=sha:
             raise ValueError('Frozen dependency lock changed')
-    gold=load_iob(root/'data/test.iob',segment='document').tags
+    inputs={split:load_iob(root/f'data/{split}.iob',segment='document')
+            for split in ('train','dev','test')}
+    references=split_fingerprints(**inputs)
+    gold=inputs['test'].tags
     gold_stats=entity_metrics(gold,gold)
     if tuple(gold_stats[k] for k in ('test_abstracts','test_tokens','gold_entities'))!=(100,24495,960):
         raise ValueError('Unexpected official test corpus shape')
@@ -120,11 +131,14 @@ def collect(root):
         if job['model']=='naive_bayes':
             stored=[json.loads(line) for line in (path.parent/'predictions.jsonl').read_text().splitlines()]
             actual_gold=[r['gold'] for r in stored];pred=[r['predicted'] for r in stored]
+            if any(metrics['data_sha256'][s]!=freeze['data_sha256'][s] for s in ('train','test')):
+                raise ValueError('Baseline training/test bytes differ from frozen corpus')
             if metrics['code_commit']!=freeze['code_commit'] or metrics['segment']!='document':
                 raise ValueError('Baseline source/segmentation mismatch')
         else:
             manifest=validate_manifest(metrics['run_dir'],
                 'transformer' if job['model']=='pubmedbert' else job['model'],'ncbi')
+            verify_splits(manifest['splits'],references)
             if (manifest['code']['commit']!=freeze['code_commit']
                     or manifest['code']['working_tree_dirty'] or manifest['seed']!=job['seed']
                     or manifest['evaluation']['selection']!='minimum official dev loss'
@@ -149,11 +163,13 @@ def collect(root):
     summary=aggregate(rows)
     return {'schema_version':1,'status':'complete' if all(r['complete'] for r in summary) else 'incomplete',
             'freeze_sha256':digest(root/'freeze.json'),'code_commit':freeze['code_commit'],
-            'executor_sha256':freeze['executor_sha256'],'std_convention':freeze['std_convention'],
+            'executor_sha256':freeze['executor_sha256'],'reporter_sha256':digest(__file__),
+            'std_convention':freeze['std_convention'],
             'data_sha256':freeze['data_sha256'],'hardware':freeze['hardware'],
             'pretrained_model':{k:freeze['pretrained_model'][k] for k in ('id','sha','license')},
             'expected_runs':10,'verified_runs':len(rows),'jobs':statuses,
-            'per_run':rows,'models':summary}
+            'per_run':rows,'models':summary,
+            'pipeline':json.loads((root/'pipeline.json').read_text()) if (root/'pipeline.json').exists() else None}
 
 
 def main(argv=None):

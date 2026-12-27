@@ -4,6 +4,7 @@
   "freeze_sha256": "99a50746815cf1d890dc2c0e6df0d22dc6ed209db4fdce95dfa09ff46d89ec25",
   "code_commit": "26195038f9ceb982b2ecc46c7207c32322ed8043",
   "executor_sha256": "ed2700f718188e0ed8ed51069b5fc443f39442b6774f943648c42e5631285982",
+  "reporter_sha256": "3dffad47cadcba2307cefd3b66656cdbaf86578d88d42976f161b8aa291e9d70",
   "std_convention": "population (ddof=0)",
   "data_sha256": {
     "train": "9563a77433b001fe66ac28cd9b025ea17f1eb12700d9392ad6534324c206669b",
@@ -171,5 +172,11 @@
       "f1_mean": null,
       "f1_std_population": null
     }
-  ]
+  ],
+  "pipeline": {
+    "status": "waiting_for_recurrent",
+    "unchanged_configuration": true,
+    "transformer_retry_budget": 1,
+    "started_utc": "2026-12-27T16:13:24.896189+00:00"
+  }
 }

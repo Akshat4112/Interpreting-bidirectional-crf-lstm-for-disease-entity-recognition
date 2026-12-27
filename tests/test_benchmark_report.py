@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'code'))
-from benchmark_report import aggregate,entity_metrics,verified_metrics_path
+from benchmark_report import aggregate,entity_metrics,verified_metrics_path,verify_splits
 
 
 class BenchmarkReportTests(unittest.TestCase):
@@ -40,6 +40,17 @@ class BenchmarkReportTests(unittest.TestCase):
         self.assertEqual(report['f1'],0)
         with self.assertRaises(ValueError):entity_metrics([['O','O']],[['O']])
         with self.assertRaises(ValueError):entity_metrics([['O']],[['B-OTHER']])
+
+    def test_training_split_identity_is_verified(self):
+        expected={'train':{'sha256':'aaa','sequences':592,'tokens':135701},
+                  'dev':{'sha256':'bbb','sequences':100,'tokens':23969},
+                  'test':{'sha256':'ccc','sequences':100,'tokens':24495}}
+        verify_splits(expected,expected)
+        changed={**expected,'train':{**expected['train'],'sha256':'different'}}
+        with self.assertRaisesRegex(ValueError,'train fingerprint'):
+            verify_splits(changed,expected)
+        with self.assertRaisesRegex(ValueError,'inventory'):
+            verify_splits({'train':expected['train']},expected)
 
     def test_completed_metrics_cannot_change(self):
         with tempfile.TemporaryDirectory() as root:
