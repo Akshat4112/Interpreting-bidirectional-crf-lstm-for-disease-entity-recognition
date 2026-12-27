@@ -1,0 +1,3 @@
+-r core.txt
+# Supported/tested neural runtime: Linux x86_64, CPython 3.11, CPU.
+tensorflow-cpu==2.15.1

@@ -9,7 +9,7 @@ unmaintained as of 2025). Implements:
 
 Inputs to `call(unary_scores)` are emission scores of shape
 `(batch, max_len, n_tags)`. The layer adds learned transition scores of
-shape `(n_tags, n_tags)` plus start / end vectors. During training the
+shape `(n_tags, n_tags)`. Start and end scores are fixed at zero. During training the
 forward algorithm computes `log Z`; the loss is `-log P(y | x)`.
 
 Padding is detected via the propagated Keras mask (set
@@ -22,9 +22,12 @@ import tensorflow as tf
 from tensorflow.keras import layers
 
 
+@tf.keras.utils.register_keras_serializable(package="disease_ner")
 class CRF(layers.Layer):
     def __init__(self, n_tags: int, **kwargs):
         super().__init__(**kwargs)
+        if n_tags < 1:
+            raise ValueError("n_tags must be positive")
         self.n_tags = n_tags
         self.supports_masking = True
 
@@ -37,6 +40,9 @@ class CRF(layers.Layer):
         )
         super().build(input_shape)
 
+    def get_config(self):
+        return {**super().get_config(), "n_tags": self.n_tags}
+
     def call(self, inputs, mask=None):
         # Cache potentials + mask so `loss` and `accuracy` can recover them
         # without re-threading them through the Keras API. This pattern is
@@ -44,6 +50,12 @@ class CRF(layers.Layer):
         self._last_potentials = inputs
         self._last_mask = mask
         seq_len = self._sequence_lengths(inputs, mask)
+        tf.debugging.assert_positive(seq_len, message="CRF does not support empty sequences")
+        if mask is not None:
+            tf.debugging.assert_equal(
+                tf.cast(mask, tf.bool), tf.sequence_mask(seq_len, tf.shape(inputs)[1]),
+                message="CRF requires right-padded contiguous masks",
+            )
         return self._viterbi_decode(inputs, seq_len)
 
     # ------------------------------------------------------------------
@@ -119,24 +131,22 @@ class CRF(layers.Layer):
         final = tf.gather_nd(last_score, last_idx)  # (B, N)
         last_tag = tf.argmax(final, axis=-1, output_type=tf.int32)  # (B,)
 
-        # Backtrack
-        backs_padded = tf.concat([tf.zeros_like(backs[:1]), backs], axis=0)  # (T, B, N)
-        # Simple python-side backtrack using tf.while_loop
+        # Walk the batch time axis backwards, but start each row at its
+        # own last valid token. Padding backpointers must never be followed.
+        backs_padded = tf.concat([tf.zeros([1, B, self.n_tags], tf.int32), backs], axis=0)
+
         def body(t, tags, cur):
-            t_idx = t
-            back_t = backs_padded[t_idx]  # (B, N)
-            cur = tf.gather_nd(back_t, tf.stack([tf.range(B), cur], axis=1))
-            tags = tags.write(t_idx - 1, cur)
+            active = t < seq_len
+            tags = tags.write(t, tf.where(active, cur, tf.zeros_like(cur)))
+            prev = tf.gather_nd(backs_padded[t], tf.stack([tf.range(B), cur], axis=1))
+            cur = tf.where(active, prev, cur)
             return t - 1, tags, cur
 
         tags_ta = tf.TensorArray(dtype=tf.int32, size=T)
-        tags_ta = tags_ta.write(T - 1, last_tag)
-        t0 = T - 1
         _, tags_ta, _ = tf.while_loop(
-            lambda t, *_: t > 0, body, [t0, tags_ta, last_tag]
+            lambda t, *_: t >= 0, body, [T - 1, tags_ta, last_tag]
         )
-        decoded = tf.transpose(tags_ta.stack(), [1, 0])  # (B, T)
-        return decoded
+        return tf.transpose(tags_ta.stack(), [1, 0])
 
     # ------------------------------------------------------------------
     # Loss + accuracy hooks used by build_bilstm_crf in Train.py

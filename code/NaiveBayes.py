@@ -1,253 +1,66 @@
-''' 
-Project: Explaining LSTM-CRF models based NER Systems
-Version: 0.1
-Author: Akshat Gupta
-'''
+'''Smoothed word-level Naive Bayes baseline. Author: Akshat Gupta.'''
+
+from collections import Counter
+import math
 
 
-# Importing important libraries
-from collections import Counter  #for counting items in the list and store them as a dict
-import math  #for performing mathematical operations
-import time  #for computing time taken by our code snippets
+class NaiveBayes:
+    """Independent token classifier retaining legacy disease/gene APIs.
 
-# Naive Bates Class has from scratch implementation of Naive Bayes Algorithm
+    Likelihoods use training words only, with an unknown-word bucket and
+    add-one smoothing. This baseline does not impose BIO constraints.
+    """
 
-class NaiveBayes(object):
-    def __init__(self):
-        return None
+    def _train(self, words, tags, entity):
+        words, tags = list(words), list(tags)
+        if not words or len(words) != len(tags):
+            raise ValueError("Training words/tags must be nonempty and aligned")
+        labels = (f"B-{entity}", f"I-{entity}", "O")
+        clean = [tag.strip().lstrip("|") for tag in tags]
+        if any(tag not in labels for tag in clean):
+            raise ValueError(f"Expected labels from {labels}")
+        if any(not isinstance(word, str) or not word for word in words):
+            raise ValueError("Training words must be nonempty strings")
+        self.entity = entity
+        self.vocabulary = set(words)
+        self.features, self.unknown, self.priors = {}, {}, {}
+        classes = Counter(clean)
+        for key, label in zip(("B", "I", "O"), labels):
+            counts = Counter(w for w, t in zip(words, clean) if t == label)
+            denominator = classes[label] + len(self.vocabulary) + 1
+            self.features[key] = {
+                word: math.log((counts[word] + 1) / denominator)
+                for word in self.vocabulary
+            }
+            self.unknown[key] = math.log(1 / denominator)
+            self.priors[key] = math.log((classes[label] + 1) / (len(words) + 3))
+        self.priori_B, self.priori_I, self.priori_O = (
+            self.priors[key] for key in ("B", "I", "O")
+        )
 
-    # MultinomialNBTrain() which is responsible for training on the data.    
+    def _predict(self, value, entity):
+        if not hasattr(self, "features") or self.entity != entity:
+            raise ValueError(f"Train the {entity} classifier before prediction")
+        words = [value] if isinstance(value, str) else list(value)
+        if not words or any(not isinstance(w, str) or not w for w in words):
+            raise ValueError("Prediction requires nonempty word strings")
+        scores = {
+            key: self.priors[key] + sum(
+                self.features[key].get(word, self.unknown[key]) for word in words
+            )
+            for key in ("B", "I", "O")
+        }
+        best = max(scores, key=scores.get)
+        return "|O\n" if best == "O" else f"|{best}-{entity}\n"
+
     def MultinomialNBTrain(self, X, y):
-        print("Named Entity Recognition using Naive Bayes Classifier.")
-        print("Training Started...")
+        self._train(X, y, "DISEASE")
 
-        #Putting some Animation! 
-        animation = [
-        "[        ]",
-        "[=       ]",
-        "[===     ]",
-        "[====    ]",
-        "[=====   ]",
-        "[======  ]",
-        "[======= ]",
-        "[========]",
-        "[ =======]",
-        "[  ======]",
-        "[   =====]",
-        "[    ====]",
-        "[     ===]",
-        "[      ==]",
-        "[       =]",
-        "[        ]",
-        "[        ]"
-        ]
-
-        notcomplete = True
-
-        i = 0
-
-        while notcomplete:
-            print(animation[i % len(animation)], end='\r')
-            time.sleep(.1)
-            i += 1
-            if i == 1*1:
-                break
-
-
-        self.X  = X
-        self.y = y
-
-        # Computing class counts
-        count_classes = Counter(y)
-        count_B = count_classes['|B-DISEASE\n']
-        count_I = count_classes['|I-DISEASE\n']
-        count_O = count_classes['|O\n']
-        doc_count = count_B + count_I + count_O
-        
-        self.features = {}
-        self.features['B'] = {}
-        self.features['I'] = {}
-        self.features['O'] = {}
-        
-        # Computing prior probabilities
-        self.priori_B = math.log(count_B/ doc_count)
-        self.priori_I = math.log(count_I/ doc_count)
-        self.priori_O = math.log(count_O/ doc_count)
-
-        B = []
-        I = []
-        O = []
-
-        for item, label in zip(X,y):
-            if label == '|B-DISEASE\n':
-                B.append(item)
-            elif label == '|I-DISEASE\n':
-                I.append(item)
-            else:
-                O.append(item)
-
-        B_dict = Counter(B)
-        I_dict = Counter(I)
-        O_dict = Counter(O)
-
-        for word, count in B_dict.items():
-            self.features['B'][word] = math.log((int(count) + 1) /(count_B + doc_count))
-        for word, count in I_dict.items():
-            self.features['I'][word] = math.log((int(count) + 1) /(count_I + doc_count))
-        for word, count in O_dict.items():
-            self.features['O'][word] = math.log((int(count) + 1) /(count_O + doc_count))
-        print("Training Completed...")
-
-    # MultinomialNBTest() which is responsible for the prediction of entities using Naives Bayes trained model.
     def MultinomialNBTest(self, X):
-        self.X = X
-        p_B, p_I, p_O = 0 ,0, 0
-
-        # Add word based probability to get the compelte prior for the class
-        p_B += self.priori_B
-        p_I += self.priori_I
-        p_O += self.priori_O
-        
-        # Adding the likelihood to the prior based on class
-        for item in self.X:
-            if item in self.features['B']:
-                p_B += self.features['B'][item]
-
-        for item in self.X:
-            if item in self.features['I']:
-                p_I += self.features['I'][item]
-
-        for item in self.X:
-            if item in self.features['O']:
-                p_O += self.features['O'][item]
-
-        # We take the label with highest probability as a prediction
-        results = [p_B, p_I, p_O]
-        max_value = max(results)
-        max_index = results.index(max_value)
-
-        # Returning the class label
-        if max_index == 0:
-            return "|B-DISEASE\n"
-        elif max_index == 1:
-            return "|I-DISEASE\n"
-        else:
-            return "|O\n"
-
+        return self._predict(X, "DISEASE")
 
     def MultinomialNBTrainGene(self, X, y):
-        print("Named Entity Recognition using Naive Bayes Classifier.")
-        print("Training Started...")
+        self._train(X, y, "PROTEIN")
 
-        #Putting some Animation! 
-        animation = [
-        "[        ]",
-        "[=       ]",
-        "[===     ]",
-        "[====    ]",
-        "[=====   ]",
-        "[======  ]",
-        "[======= ]",
-        "[========]",
-        "[ =======]",
-        "[  ======]",
-        "[   =====]",
-        "[    ====]",
-        "[     ===]",
-        "[      ==]",
-        "[       =]",
-        "[        ]",
-        "[        ]"
-        ]
-
-        notcomplete = True
-
-        i = 0
-
-        while notcomplete:
-            print(animation[i % len(animation)], end='\r')
-            time.sleep(.1)
-            i += 1
-            if i == 1*1:
-                break
-
-
-        self.X  = X
-        self.y = y
-
-        # Computing class counts
-        count_classes = Counter(y)
-        count_B = count_classes['|B-PROTEIN\n']
-        count_I = count_classes['|I-PROTEIN\n']
-        count_O = count_classes['|O\n']
-        doc_count = count_B + count_I + count_O
-        
-        self.features = {}
-        self.features['B'] = {}
-        self.features['I'] = {}
-        self.features['O'] = {}
-        
-        # Computing prior probabilities
-        self.priori_B = math.log(count_B/ doc_count)
-        self.priori_I = math.log(count_I/ doc_count)
-        self.priori_O = math.log(count_O/ doc_count)
-
-        B = []
-        I = []
-        O = []
-
-        for item, label in zip(X,y):
-            if label == '|B-PROTEIN\n':
-                B.append(item)
-            elif label == '|I-PROTEIN\n':
-                I.append(item)
-            else:
-                O.append(item)
-
-        B_dict = Counter(B)
-        I_dict = Counter(I)
-        O_dict = Counter(O)
-
-        for word, count in B_dict.items():
-            self.features['B'][word] = math.log((int(count) + 1) /(count_B + doc_count))
-        for word, count in I_dict.items():
-            self.features['I'][word] = math.log((int(count) + 1) /(count_I + doc_count))
-        for word, count in O_dict.items():
-            self.features['O'][word] = math.log((int(count) + 1) /(count_O + doc_count))
-        print("Training Completed...")
-
-    # MultinomialNBTest() which is responsible for the prediction of entities using Naives Bayes trained model.
     def MultinomialNBTestGene(self, X):
-        self.X = X
-        p_B, p_I, p_O = 0 ,0, 0
-
-        # Add word based probability to get the compelte prior for the class
-        p_B += self.priori_B
-        p_I += self.priori_I
-        p_O += self.priori_O
-        
-        # Adding the likelihood to the prior based on class
-        for item in self.X:
-            if item in self.features['B']:
-                p_B += self.features['B'][item]
-
-        for item in self.X:
-            if item in self.features['I']:
-                p_I += self.features['I'][item]
-
-        for item in self.X:
-            if item in self.features['O']:
-                p_O += self.features['O'][item]
-
-        # We take the label with highest probability as a prediction
-        results = [p_B, p_I, p_O]
-        max_value = max(results)
-        max_index = results.index(max_value)
-
-        # Returning the class label
-        if max_index == 0:
-            return "|B-PROTEIN\n"
-        elif max_index == 1:
-            return "|I-PROTEIN\n"
-        else:
-            return "|O\n"            
+        return self._predict(X, "PROTEIN")

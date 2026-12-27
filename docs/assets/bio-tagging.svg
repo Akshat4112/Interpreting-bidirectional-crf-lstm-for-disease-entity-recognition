@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="title desc">
+  <title id="title">Disease entity recognition with BIO labels</title>
+  <desc id="desc">The tokens sporadic, T-cell and leukaemia form one disease entity. Sporadic is B-DISEASE; T-cell and leukaemia are I-DISEASE. The surrounding tokens are O.</desc>
+  <rect x="1" y="1" width="1198" height="338" rx="24" fill="#0f172a" stroke="#334155"/>
+  <text x="44" y="56" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2" fill="#5eead4">BIOMEDICAL NAMED ENTITY RECOGNITION</text>
+  <text x="44" y="100" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#f8fafc">Find the complete disease mention.</text>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <g fill="#1e293b" stroke="#475569"><rect x="44" y="132" width="100" height="62" rx="10"/><rect x="156" y="132" width="158" height="62" rx="10"/><rect x="326" y="132" width="100" height="62" rx="10"/><rect x="1070" y="132" width="80" height="62" rx="10"/></g>
+    <g fill="#134e4a" stroke="#2dd4bf"><rect x="438" y="132" width="188" height="62" rx="10"/><rect x="638" y="132" width="170" height="62" rx="10"/><rect x="820" y="132" width="238" height="62" rx="10"/></g>
+    <g fill="#f8fafc" font-size="23"><text x="94" y="171">The</text><text x="235" y="171">patient</text><text x="376" y="171">has</text><text x="532" y="171">sporadic</text><text x="723" y="171">T-cell</text><text x="939" y="171">leukaemia</text><text x="1110" y="171">.</text></g>
+    <g fill="#94a3b8" font-size="17" font-weight="700"><text x="94" y="229">O</text><text x="235" y="229">O</text><text x="376" y="229">O</text><text x="1110" y="229">O</text></g>
+    <g fill="#5eead4" font-size="17" font-weight="700"><text x="532" y="229">B-DISEASE</text><text x="723" y="229">I-DISEASE</text><text x="939" y="229">I-DISEASE</text></g>
+  </g>
+  <path d="M438 248v14h620v-14" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+  <text x="748" y="294" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#ccfbf1">One entity span · exact boundaries matter</text>
+</svg>
