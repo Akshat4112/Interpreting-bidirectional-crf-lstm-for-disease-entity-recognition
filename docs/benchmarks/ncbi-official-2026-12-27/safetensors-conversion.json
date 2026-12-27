@@ -1,0 +1,7 @@
+{
+  "source_sha256": "ad7bbb66376cfd6b2db3447192b034efe016337cbef135c35c411fd61b13c193",
+  "converted_sha256": "4f8693eb6b9bf49e41100de1ddd6e58f7d9804a208fc1c03b4d106d034435c95",
+  "tensors": 208,
+  "torch": "2.4.1+cpu",
+  "method": "weights_only=True, CPU tensors copied to safetensors; every tensor bitwise value compared"
+}

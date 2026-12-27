@@ -15,9 +15,9 @@ transformer baselines. Its explanation experiments investigate token
 attribution and agreement between explanation methods.
 
 <a id="research-status"></a>
-**Status: research preview; correctness and reproducibility improvements are under review.**
-The full multi-model release benchmark remains incomplete. The deterministic
-baseline has a verified official-corpus result; neural results are still pending.
+**Status: research preview; official NCBI benchmark complete (10/10 runs).**
+The frozen, corrected models have verified held-out entity-level results.
+Explanation experiments and independent-domain validation remain separate research work.
 Historical accuracy values and checkpoints must not be interpreted as
 held-out entity-level F1 results for the current implementation.
 
@@ -35,13 +35,17 @@ The evaluator uses **strict IOB2 entity-level micro precision, recall and
 F1** through seqeval. Token-level reports are diagnostic and include the
 background `O` class; they are not substitutes for entity-level results.
 
-| Experiment | Verified held-out release results |
-| --- | --- |
-| Word-level Naive Bayes | Official conversion: P 0.6117 / R 0.3594 / F1 0.4528; 100 abstracts, 24,495 tokens |
-| BiLSTM | Pending |
-| BiLSTM-CRF | Pending |
-| BioBERT / PubMedBERT | Pending |
-| Multi-seed and explanation studies | Pending |
+| Model | Precision (%) | Recall (%) | Entity F1 (%) | Runs |
+| --- | ---: | ---: | ---: | ---: |
+| Word-level Naive Bayes | 61.17 | 35.94 | 45.28 | 1 |
+| BiLSTM | 70.09 ± 1.21 | 61.39 ± 3.83 | 65.39 ± 2.25 | 3 |
+| BiLSTM-CRF | 68.38 ± 2.84 | 65.24 ± 2.64 | 66.75 ± 2.43 | 3 |
+| BiomedBERT (PubMedBERT) | 82.22 ± 0.99 | 87.88 ± 0.27 | 84.95 ± 0.40 | 3 |
+
+All 10 runs cover 100 official test abstracts, 24,495 tokens and 960 gold
+disease mentions. Neural means ± population standard deviation (percentage
+points) use seeds 41–43. Checkpoints were selected by development loss.
+[Full results, exact commands and provenance](docs/benchmarks/ncbi-official-2026-12-27/README.md).
 
 Unit tests, tiny random-model training steps and successful model reloads
 establish limited functional checks. They do not measure clinical utility,
@@ -73,7 +77,7 @@ not share the recurrent encoder shown above.
 
 Training and held-out evaluation use separate splits. Model outputs are
 mapped back to complete original token sequences before entity scoring.
-The recurrent and transformer entry points select checkpoints on development data; the final held-out evaluation is still pending.
+The recurrent and transformer entry points select checkpoints on development data; the frozen benchmark evaluates those selected checkpoints on held-out data.
 
 ```mermaid
 flowchart TD
@@ -142,10 +146,10 @@ appropriate authorized data and verify its terms before use. A pinned, source-ve
 Keep official development data separate for model/checkpoint selection and
 reserve test data for the final frozen evaluation. The recurrent and transformer entry points select their checkpoint on the
 official development split, then score the saved checkpoint once on test data.
-The frozen official benchmark is in progress. The deterministic baseline has
-completed; seeded neural groups remain incomplete. See the
+The complete frozen benchmark is documented in the
 [execution report](docs/benchmarks/ncbi-official-2026-12-27/README.md).
-No seeded mean is reported until all three required runs verify.
+Use that exact protocol, not the historical examples below, to reproduce
+the reported results.
 
 ## Run the baselines
 
@@ -220,8 +224,8 @@ authorized local datasets; it is not evidence of full-corpus results.
 
 The same-checkpoint protocol, domain-specific summaries, explicit failures
 and faithfulness outputs address the engineering concerns in #7, #8 and #12.
-A separate independent-domain statistical protocol and verified held-out
-benchmark release (#16) remain outside this implementation.
+The verified held-out NCBI benchmark is separate from explanation evaluation.
+An independent-domain statistical explanation protocol remains unexecuted.
 
 The earlier GALE goal is historical project scope, not a verified working
 implementation. Attention weights alone do not establish causal feature
