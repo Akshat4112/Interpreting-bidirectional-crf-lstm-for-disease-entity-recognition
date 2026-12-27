@@ -1,5 +1,11 @@
 # Interpreting BiLSTM-CRF Models for Disease Entity Recognition
 
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](docs/environments.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f766e)](LICENSE)
+[![Status: research preview](https://img.shields.io/badge/Status-research_preview-8b5cf6)](#research-status)
+
+**Biomedical NER · sequence modeling · interpretable machine learning**
+
 Research code for biomedical named entity recognition and the interpretation
 of sequence-labeling predictions. Developed by **Akshat Gupta and Silvia
 Cunico**, supervised by **Prof. Roman Klinger, University of Stuttgart**.
@@ -8,19 +14,21 @@ The project explores word-level Naive Bayes, BiLSTM, BiLSTM-CRF and biomedical
 transformer baselines. Its explanation experiments investigate token
 attribution and agreement between explanation methods.
 
-**Status: correctness and reproducibility improvements are under review.**
+<a id="research-status"></a>
+**Status: research preview; correctness and reproducibility improvements are under review.**
 There is no verified release benchmark for the refactored models yet.
 Historical accuracy values and checkpoints must not be interpreted as
 held-out entity-level F1 results for the current implementation.
 
 ## Task and evaluation
 
-Label each token with a BIO entity tag:
+![BIO tagging example showing one disease entity across three tokens](docs/assets/bio-tagging.svg)
 
-```text
-Token:  sporadic     T-cell      leukaemia
-Tag:    B-DISEASE    I-DISEASE   I-DISEASE
-```
+| Label | Meaning | Example |
+| --- | --- | --- |
+| `B-DISEASE` | First token of a disease mention | sporadic |
+| `I-DISEASE` | Continuation of the same mention | T-cell, leukaemia |
+| `O` | Outside a disease mention | The, patient, has |
 
 The evaluator uses **strict IOB2 entity-level micro precision, recall and
 F1** through seqeval. Token-level reports are diagnostic and include the
@@ -37,6 +45,51 @@ background `O` class; they are not substitutes for entity-level results.
 Unit tests, tiny random-model training steps and successful model reloads
 establish limited functional checks. They do not measure clinical utility,
 benchmark accuracy or explanation faithfulness on the real corpus.
+
+## Model architecture
+
+The recurrent models share an encoder. The softmax variant predicts each
+position independently; the CRF variant learns transitions between tags
+and uses Viterbi decoding for a sequence prediction. CRF transitions are
+learned scores, not hard BIO legality constraints.
+
+```mermaid
+flowchart TD
+    W["Word tokens"] --> E["Word embeddings"]
+    E --> L["Bidirectional LSTM"]
+    L --> D["Per-token tag scores"]
+    D --> S["Softmax"]
+    D --> C["Linear-chain CRF"]
+    S --> T["BIO tag sequence"]
+    C --> T
+```
+
+Naive Bayes is an independent-word reference baseline. BioBERT/PubMedBERT
+use a separate PyTorch/Transformers token-classification pipeline; they do
+not share the recurrent encoder shown above.
+
+## Evaluation workflow
+
+Training and held-out evaluation use separate splits. Model outputs are
+mapped back to complete original token sequences before entity scoring.
+Model selection on the official development split remains a limitation
+of the recurrent entry point, described below.
+
+```mermaid
+flowchart TD
+    F["BIO corpus files"] --> R["Read and normalize tags"]
+    R --> A["Training split"]
+    R --> B["Held-out test split"]
+    A --> M["Fit selected model"]
+    M --> P["Predict test tokens"]
+    B --> P
+    P --> J["Restore word and sequence alignment"]
+    J --> Q["Strict IOB2 entity precision, recall and F1"]
+```
+
+Recurrent chunks and transformer overflow windows preserve coverage. Their
+boundaries can change available context, so benchmark results must record
+the exact segmentation and window settings.
 
 ## Install
 
