@@ -141,9 +141,9 @@ appropriate authorized data and verify its terms before use. The repository
 does not currently provide the conversion scripts referenced in older docs.
 
 Keep official development data separate for model/checkpoint selection and
-reserve test data for the final frozen evaluation. The recurrent entry point
-still uses an internal training validation slice; official-dev integration
-and complete run manifests remain part of the reproducibility work.
+reserve test data for the final frozen evaluation. The recurrent and transformer entry points select their checkpoint on the
+official development split, then score the saved checkpoint once on test data.
+The full corpus benchmarks remain unexecuted.
 
 ## Run the baselines
 
@@ -201,7 +201,10 @@ Do not tune hyperparameters against the test metrics.
 Recurrent windows and transformer overflow windows require the full-token
 coverage fix in PR #20. Short windows limit context at their boundaries;
 coverage preservation alone does not establish unchanged model quality.
-Shared encoder paths and historical checkpoint loading remain under repair.
+New runs write immutable-name bundles with checkpoint-specific encoder or
+tokenizer, manifests, normalized split fingerprints and predictions. See
+[run bundle documentation](docs/run-bundles.md); use the exact manifest
+path, not a legacy weight-file glob. Legacy explanations are still under repair.
 
 ## Explanation experiments and remaining work
 
