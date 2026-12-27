@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime,timezone
 import hashlib
 import json
 from pathlib import Path
@@ -161,7 +162,7 @@ def collect(root):
                      **recalculated,'wall_seconds':state['wall_seconds'],
                      'metrics_sha256':state['metrics_sha256'],'selection':selection})
     summary=aggregate(rows)
-    return {'schema_version':1,'status':'complete' if all(r['complete'] for r in summary) else 'incomplete',
+    return {'schema_version':1,'observed_utc':datetime.now(timezone.utc).isoformat(),'status':'complete' if all(r['complete'] for r in summary) else 'incomplete',
             'freeze_sha256':digest(root/'freeze.json'),'code_commit':freeze['code_commit'],
             'executor_sha256':freeze['executor_sha256'],'reporter_sha256':digest(__file__),
             'std_convention':freeze['std_convention'],

@@ -47,8 +47,10 @@ published scores using a different tokenizer or annotation protocol.
 
 See [results.json](results.json) for the latest verified per-run observations,
 missing seeds, attempts and failure status. The document's `incomplete` status
-is intentional. The two initial BiLSTM seeds are running; remaining recurrent
-seeds are queued. The first transformer attempt was externally terminated with
+is intentional. The deterministic baseline and BiLSTM seeds 41/42 have
+verified (3 of 10 required runs); BiLSTM seed 43 and CRF seed 41 are running,
+with the remaining CRF seeds queued. The JSON is a timestamped observation,
+not a live status feed. The first transformer attempt was externally terminated with
 exit code `-9` before its first training step. That attempt and its logs remain
 local; a dependency-waiting local pipeline will retry the unchanged frozen
 configuration once after the recurrent jobs finish, avoiding concurrent
