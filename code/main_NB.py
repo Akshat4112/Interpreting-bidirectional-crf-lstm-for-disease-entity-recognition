@@ -1,74 +1,58 @@
-''' 
-Project: Explaining LSTM-CRF models based NER Systems
-Version: 0.1
-Author: Akshat Gupta
-'''
+'''Held-out Naive Bayes baseline CLI. Original author: Akshat Gupta.'''
 
-#Import our custom classes for Preprocess, Naive Bayes, and Evaluation
+import argparse
+import hashlib
+import json
+from pathlib import Path
 
-from Preprocess import Preprocess
+from data_loader import load_iob
 from NaiveBayes import NaiveBayes
-from Evaluation import PrecisionRecallEntityLevel, PrecisionRecall, PrecisionRecallEntityLevelGene
-
-train = '../data/ner-disease/train.iob'
-test = '../data/ner-disease/test.iob' 
-dev = '../data/ner-disease/dev.iob'
-dev_predicted = '../data/ner-disease/dev-predicted.iob'
 
 
-preprocess = Preprocess()
-preprocess.text_to_data(filepath=train)
-X, y = preprocess.preprocess_data()
-preprocess.text_to_data(filepath=test)
-Xtest, y_true = preprocess.preprocess_data()
+def run_baseline(train_path, test_path, *, entity="DISEASE"):
+    from Evaluation import evaluate
 
-nb = NaiveBayes()
-nb.MultinomialNBTrain(X,y)
-
-y_pred = []
-for item in Xtest:
-    pred = nb.MultinomialNBTest(item)
-    y_pred.append(pred)
-
-print("Results for Disease Level NER:")
-PrecisionRecallEntityLevel(Xtest, y_pred, y_true)
-
-# Training and Getting Entities for Gene Level Data
-
-train = '../data/ner-gene/train.iob'
-test = '../data/ner-gene/test.iob' 
-dev = '../data/ner-gene/dev.iob'
-dev_predicted = '../data/ner-gene/dev-predicted.iob'
-
-
-preprocess = Preprocess()
-preprocess.text_to_data(filepath=train)
-X, y = preprocess.preprocess_data()
-preprocess.text_to_data(filepath=test)
-Xtest, y_true = preprocess.preprocess_data()
-
-nb = NaiveBayes()
-nb.MultinomialNBTrainGene(X,y)
-
-y_pred = []
-for item in Xtest:
-    pred = nb.MultinomialNBTestGene(item)
-    y_pred.append(pred)
-print("Results for Gene Level NER:")
-PrecisionRecallEntityLevelGene(Xtest, y_pred, y_true)
-
-# For later use
-# ------------------------------------------------------
-# st.title("NER for Disease and Gene")
-# raw_text = st.text_area("Your Text","Enter Text Here")
-# tokens = raw_text.split()
-# custom_pred = []
-
-# if (st.button('Submit')):
-#     for item in tokens:
-#         pred = nb.MultinomialNBTest(item)
-#         custom_pred.append(pred)
-#     st.text(custom_pred)
+    train = load_iob(str(train_path))
+    test = load_iob(str(test_path))
+    nb = NaiveBayes()
+    nb._train(
+        [w for sentence in train.sentences for w in sentence],
+        [t for sentence in train.tags for t in sentence], entity,
+    )
+    predictions = [
+        [nb._predict(word, entity).strip().lstrip("|") for word in sentence]
+        for sentence in test.sentences
+    ]
+    metrics = evaluate(test.tags, predictions)
+    return {
+        "model": "word-naive-bayes", "entity": entity,
+        **{key: metrics[key] for key in ("precision", "recall", "f1")},
+        "train_tokens": sum(map(len, train.sentences)),
+        "test_tokens": sum(map(len, test.sentences)),
+        "predicted_tokens": sum(map(len, predictions)),
+        "data_sha256": {
+            split: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+            for split, path in (("train", train_path), ("test", test_path))
+        },
+        "evaluation": "seqeval strict IOB2 entity micro",
+    }
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    data = Path(__file__).resolve().parents[1] / "data"
+    parser.add_argument("--train", type=Path, default=data / "ner-disease/train.iob")
+    parser.add_argument("--test", type=Path, default=data / "ner-disease/test.iob")
+    parser.add_argument("--entity", choices=["DISEASE", "PROTEIN"], default="DISEASE")
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args(argv)
+    result = run_baseline(args.train, args.test, entity=args.entity)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result, indent=2))
+    return 0
 
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,33 +1,25 @@
-''' 
-Project: Explaining LSTM-CRF models based NER Systems
-Version: 0.1
-Author: Akshat Gupta
-'''
+'''Legacy two-column preprocessing API. Author: Akshat Gupta.'''
 
 
-from typing_extensions import Self
-
-
-class Preprocess():
+class Preprocess:
     def __init__(self):
         self.data = []
-        pass
-        
-    def text_to_data(self, filepath):
-        self.filepath = filepath
-        file = open(filepath, 'r')
-        
-        for line in file.readlines():
-            self.data.append(line)
-        
-    
-    def preprocess_data(self):
-        X = []
-        y = []
 
-        for item in self.data:
-            temp = item.split('\t')
-            if len(item) > 1:
-                X.append(temp[0])
-                y.append(temp[1])
-        return X, y 
+    def text_to_data(self, filepath):
+        # A read replaces the previous split: train/test stay independent.
+        with open(filepath, encoding="utf-8") as source:
+            data = list(source)
+        self.filepath = filepath
+        self.data = data
+
+    def preprocess_data(self):
+        words, tags = [], []
+        for line_number, line in enumerate(self.data, 1):
+            if not line.strip():
+                continue
+            fields = line.rstrip("\r\n").split("\t")
+            if len(fields) != 2 or not all(fields):
+                raise ValueError(f"Expected token<TAB>tag on line {line_number}")
+            words.append(fields[0])
+            tags.append(fields[1] + "\n")
+        return words, tags
