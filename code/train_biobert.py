@@ -135,6 +135,26 @@ def predict_to_word_tags(
     return word_tags
 
 
+def make_training_arguments(args, *, has_dev):
+    """Construct arguments against the pinned Transformers API."""
+    from transformers import TrainingArguments
+    return TrainingArguments(
+        output_dir=args.output_dir,
+        num_train_epochs=args.epochs,
+        per_device_train_batch_size=args.batch_size,
+        per_device_eval_batch_size=args.batch_size,
+        learning_rate=args.learning_rate,
+        eval_strategy="epoch" if has_dev else "no",
+        save_strategy="epoch",
+        logging_steps=50,
+        seed=args.seed,
+        report_to=[],
+        load_best_model_at_end=has_dev,
+        metric_for_best_model="eval_loss" if has_dev else None,
+    )
+
+
+
 def main() -> None:
     args = parse_args()
 
@@ -169,21 +189,7 @@ def main() -> None:
     dev_enc = encode_split(dev_ds, tokenizer, label2id, args.max_length) if dev_ds else None
     test_enc = encode_split(test_ds, tokenizer, label2id, args.max_length)
 
-    targs = TrainingArguments(
-        output_dir=args.output_dir,
-        num_train_epochs=args.epochs,
-        per_device_train_batch_size=args.batch_size,
-        per_device_eval_batch_size=args.batch_size,
-        learning_rate=args.learning_rate,
-        eval_strategy="epoch" if dev_enc is not None else "no",
-        save_strategy="epoch",
-        logging_steps=50,
-        seed=args.seed,
-        report_to=[],
-        load_best_model_at_end=dev_enc is not None,
-        metric_for_best_model="eval_loss" if dev_enc is not None else None,
-        output_attentions=False,
-    )
+    targs = make_training_arguments(args, has_dev=dev_enc is not None)
 
     trainer = Trainer(
         model=model,

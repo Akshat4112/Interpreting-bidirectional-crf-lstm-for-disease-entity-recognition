@@ -44,7 +44,7 @@ def _require_tf() -> None:
     if not _TF_OK:
         raise ImportError(
             f"TensorFlow is not available in this environment ({_TF_IMPORT_ERR}). "
-            "Install tensorflow>=2.10 to train the BiLSTM/BiLSTM-CRF models."
+            "Install requirements/tensorflow.txt using Python 3.11 to train recurrent models."
         )
 
 
