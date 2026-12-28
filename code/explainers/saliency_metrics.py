@@ -129,7 +129,7 @@ def signed_rank_agreement_at_k(a: Vec, b: Vec, k: int) -> float:
     k = min(k, len(a))
     ra, rb = _ranks_desc(a), _ranks_desc(b)
     def sign(x):
-        return (x > 0) - (x < 0)
+        return int(x > 0) - int(x < 0)
     matches = sum(1 for i in range(len(a))
                   if ra[i] < k and rb[i] < k and ra[i] == rb[i]
                   and sign(a[i]) == sign(b[i]))

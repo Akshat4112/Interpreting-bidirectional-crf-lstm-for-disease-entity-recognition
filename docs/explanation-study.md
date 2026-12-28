@@ -64,3 +64,10 @@ position-aware local surrogate coefficients; it rejects decoded CRF IDs
 rather than inventing probabilities. CRF marginals are not yet implemented.
 
 No full-corpus explanation measurements are claimed in this change.
+
+For the separate official-NCBI explainability research follow-up, see the
+[preregistered v1 protocol](ncbi-explainability-protocol-v1.md). It uses the
+frozen recognition corpus and exact document contexts, multiple case buckets,
+all nine trained neural model seeds, and dev-only quality gates. The original
+sentence-based experimental driver above remains a distinct exploratory tool;
+it does not implement that full protocol or constitute real study results.

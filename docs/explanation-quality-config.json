@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "target": "fixed original checkpoint's original target label probability; preserve target position",
+  "ranking": "descending magnitude; tie-break by original position; signed descending secondary only for signed methods",
+  "least_control": "ascending magnitude; same tie-break",
+  "random_control_seeds": [41, 42, 43],
+  "explainer_repeat_seeds": [41, 42, 43],
+  "k_values": [3, 5, 10],
+  "mask_budget": "all n word positions, n+1 points for deletion and insertion for every order",
+  "primary_baseline": "UNK at original word positions, preserve tensor shapes/masks",
+  "alternate_baseline": "exploratory fixed shape model-supported baseline only; recompute attributions; unavailable if unsupported",
+  "lime_random_training_masks": 256,
+  "lime_held_out_unique_mask_target": 128,
+  "ig_steps": 25,
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 20261228,
+    "confidence": 0.95,
+    "unit": "document",
+    "estimand": "target-weighted mean over scored targets; paired per-target differences before bootstrap"
+  },
+  "multiplicity": "all intervals exploratory and unadjusted; no significance claims"
+}
