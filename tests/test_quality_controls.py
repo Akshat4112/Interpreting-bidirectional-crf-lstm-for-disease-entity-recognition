@@ -25,6 +25,7 @@ class FaithfulnessTests(unittest.TestCase):
             return .1 + masks @ np.array([.5,.1,.2])
         report = perturbation_controls(["same","same","third"], [.5,.1,.2],score)
         self.assertTrue(report["ranking_informative"])
+        json.dumps(report, allow_nan=False)
         c = report["curves"]
         np.testing.assert_allclose(c["magnitude"]["deletion_curve"],[.9,.4,.2,.1])
         np.testing.assert_allclose(c["magnitude"]["insertion_curve"],[.1,.6,.8,.9])

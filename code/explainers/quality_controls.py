@@ -119,7 +119,7 @@ def perturbation_controls(words: Sequence[str], attribution: Sequence[float],
             "gap": primary["gap"] - result[control]["gap"],
         }
     return {"word_count": n, "signed": bool(signed),
-            "ranking_informative": n > 1 and np.ptp(np.abs(v)) > 0,
+            "ranking_informative": bool(n > 1 and np.ptp(np.abs(v)) > 0),
             "signed_ranking_informative": bool(signed and n > 1 and np.ptp(v) > 0),
             "curves": result}
 
