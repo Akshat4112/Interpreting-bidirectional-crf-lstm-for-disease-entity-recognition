@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "protocol_id": "ncbi-official-explainability-v1",
+  "status": "preregistered_not_executed",
+  "recognition_reference": {
+    "report": "docs/benchmarks/ncbi-official-2026-12-27/results.json",
+    "sha256": "390f117fbf03bf7aae87bf01a4ed73ad3d7266acd00795eaf947fb74c4fe3199",
+    "training_commit": "26195038f9ceb982b2ecc46c7207c32322ed8043",
+    "frozen_plan_sha256": "b701c45db20a851063aca22f999acbd88f9052d8a0031097e1b52d60eb393db6"
+  },
+  "corpus": {
+    "train": {
+      "archive": "NCBItrainset_corpus.zip",
+      "archive_sha256": "26157233d70aeda0b2ac1dda4fc9369b0717bd888f5afe511d0c1c6a5ad307a0",
+      "bio_sha256": "9563a77433b001fe66ac28cd9b025ea17f1eb12700d9392ad6534324c206669b",
+      "normalized_sha256": "886a99fe99100e5ea6e35416373838540b3cb3a915686a6694c7faa18cc69558",
+      "documents": 592,
+      "tokens": 135701,
+      "mentions": 5134,
+      "pmid_sha256": "25837ae67ec5cd311c34c6bedb3e591275409d2aff3a7eb95681e52dcd95b6ea"
+    },
+    "dev": {
+      "archive": "NCBIdevelopset_corpus.zip",
+      "archive_sha256": "61681ad09356619c8f4f3e1738663dd007ad0135720fdc90195120fea944cbe9",
+      "bio_sha256": "7ba4082a2edea458366fe7889d0ad4248bab98b2be53d284218be35e69c9ccbf",
+      "normalized_sha256": "a01d40e4fadb026275ba3d26bbeb56f25954c0b010c851bca01fa99050841c91",
+      "documents": 100,
+      "tokens": 23969,
+      "mentions": 787,
+      "pmid_sha256": "9bcf40728356f69084e705c95c794b9151048f75f02efe2ca4a731a42c4eb369"
+    },
+    "test": {
+      "archive": "NCBItestset_corpus.zip",
+      "archive_sha256": "b978442f39c739deb6619c70e7b07327d9eb1b71aff64996c02a592435583f46",
+      "bio_sha256": "58a5019df2523a2f5bce939d44f4c5d58318155f8c2a1582ae5ad6f571611065",
+      "normalized_sha256": "f642820a278570c9b317339abf6999f7df540b427027b7918afd132b73381f12",
+      "documents": 100,
+      "tokens": 24495,
+      "mentions": 960,
+      "pmid_sha256": "d31af40490151ad33176ec2daa4910f33af5a577606ed29be16c8841acb3faef"
+    }
+  },
+  "models": {
+    "bilstm": {
+      "methods": [
+        "lime",
+        "ig"
+      ],
+      "score": "fixed original argmax tag token softmax probability",
+      "windowing": "non-overlapping chunks",
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "original_runs": [
+        {
+          "seed": 41,
+          "manifest_sha256": "34acdcf20a558b3f5c6ca4c374c4e32727544c27800e043f0fb38ce4d0d0be73",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "e1192fa4293d5f90e4d9c73e60540cf3b7989db39599f868e596b2324d514354",
+            "model.keras": "0f157dca7f1b544e10c3169e3ba63f956f38ee703133ca35b1983f55bbc1cca9",
+            "predictions.json": "a66e3e08a2d2b885cf2d93673c2d497f9e106120696e7c7a2cda2535110b40b9"
+          }
+        },
+        {
+          "seed": 42,
+          "manifest_sha256": "cf9d61588d1cdd9a36af66259942a765207280bb4187a70fbd497b1734b0fc03",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "0239200e437b751fa49eb764e0bcbcc63ca7e7024404b38e7bd166f82e619bc0",
+            "model.keras": "53fb07a41189c53b6fafa8bebb95fcec5f4a06b58fc5389dc96c79a99f1bdce0",
+            "predictions.json": "326113505c4a973ec6fc78a119b4fe7dc17db6452672b23a38ff6216eec856fe"
+          }
+        },
+        {
+          "seed": 43,
+          "manifest_sha256": "4aec39604924aac8e0da5a466105b8639b58ab59d855fb238e02660fa211eff8",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "039b7d7c0e96ae8b69d514dea84b4ce9ee780f8d6ba7c7cdd68bb4163cc8a27f",
+            "model.keras": "69365000d28e9e49bcfd745e7a6076296f04491ddaec240b7fa9124fd73073b5",
+            "predictions.json": "cd0aafdf217abd8ab0b21bdd33d17d7585ab2ea3856f2ed4d96594b8f26d462d"
+          }
+        }
+      ]
+    },
+    "bilstm_crf": {
+      "methods": [
+        "lime",
+        "ig"
+      ],
+      "score": "fixed original decoded tag CRF token marginal",
+      "windowing": "non-overlapping chunks",
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "original_runs": [
+        {
+          "seed": 41,
+          "manifest_sha256": "3c229cd437d0ec1d22d587db5812b5db8a101085e553e19b775dd5959d4d96b2",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "b89163df955c3d2d66908d88fb1cf820b1c05fe5f49e2d46a44661fc41a035ed",
+            "model.keras": "629ae5bc4b0a62cfd3bc18e3d692d04cc9c5ba9bf77abf283087260feb15ec84",
+            "predictions.json": "43e0851c442fe72ff94f716fa31fc15a3f01aedd88d8f77f430a57bb5d9944d3"
+          }
+        },
+        {
+          "seed": 42,
+          "manifest_sha256": "ccf46e1e54bbf1747f24089063ae49702830f704798833a884e9f9c3eb9a60a4",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "74e07a4e85f603178c0dcce3f99b1d72d4c575f7206e8711668fb024a9747b1f",
+            "model.keras": "1f2d02207f93927f5a2e4d3b91cabc5c86701b6e8952b5aff5ff0b930eaa0288",
+            "predictions.json": "e18c7de7400eb5f00b4a23e7e94dcabb9c6f68ee253b2a827920e2c10f104e88"
+          }
+        },
+        {
+          "seed": 43,
+          "manifest_sha256": "bb87a7ba48bab65f064f1f8994f2458ac7bb6f99cb7da43f481feefa4edda221",
+          "artifact_sha256": {
+            "encoder.json": "5ac9f826653df3d2303a44a968fa5a44e627d2a690ae798c00fcc37f71e27b5e",
+            "metrics.json": "d843ccd7f0140575869cb58c76480dcb172379d9ecc39deb0947a8db60de56db",
+            "model.keras": "5d7e4937b3c61b5bee64e01d1b9ad02410da9be3e6672540fd9ebc7cd1333044",
+            "predictions.json": "19f48df433cccaba14e010cb7c556aa1552471cd1f4ad51d6b895cd6f44960ee"
+          }
+        }
+      ]
+    },
+    "transformer": {
+      "methods": [
+        "lime",
+        "ig",
+        "attention"
+      ],
+      "score": "fixed original argmax tag token softmax probability",
+      "windowing": "non-overlapping overflow windows",
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "original_runs": [
+        {
+          "seed": 41,
+          "manifest_sha256": "b3862f32ab8e8f452ef2e9e4fbc9f5bddc3bf30d86a75c83db5a24a64c156ead",
+          "artifact_sha256": {
+            "checkpoint/config.json": "1c3596c6a2dfb0db2236314d23e21c90d86404703cb31b1323eb663e3c52e3e7",
+            "checkpoint/model.safetensors": "ea1973ec36925dc3ea3d930d346955068894e82cee42651cd30a2f551c4ca178",
+            "checkpoint/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+            "checkpoint/tokenizer.json": "b67fc7d6eedc6786a8e4ceedada056b85f33bcd89ff5edafe0adaad292788c5d",
+            "checkpoint/tokenizer_config.json": "aa27e3d841007d8a04769817089ea8e93724064eac011e9e7ebb5e5a3477f442",
+            "checkpoint/vocab.txt": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+            "metrics.json": "76729ce7eb32462408017f9812093c0cbd86cdef9bc0edaab69218a1944c0094",
+            "predictions.json": "4e1344ef70bea062f4241b41f3b77b0047311442a2a99eb87c28477d158fe398"
+          }
+        },
+        {
+          "seed": 42,
+          "manifest_sha256": "0a920b5dc3c83e2f08b51a553d275634e61ca921964ed3830c3ebba1b68b2820",
+          "artifact_sha256": {
+            "checkpoint/config.json": "1c3596c6a2dfb0db2236314d23e21c90d86404703cb31b1323eb663e3c52e3e7",
+            "checkpoint/model.safetensors": "4749be98e9902acf9d5418f74ff1e01eca3b0ceb63347eac08bff4e50e58517c",
+            "checkpoint/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+            "checkpoint/tokenizer.json": "b67fc7d6eedc6786a8e4ceedada056b85f33bcd89ff5edafe0adaad292788c5d",
+            "checkpoint/tokenizer_config.json": "aa27e3d841007d8a04769817089ea8e93724064eac011e9e7ebb5e5a3477f442",
+            "checkpoint/vocab.txt": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+            "metrics.json": "0ee5e5f3f90aff4427f50746945e537d46c73004551a489033c543fd53d31ffe",
+            "predictions.json": "c92eab0d3c6ea33a4df3094763cc1a62d3dc3bf04069f357cc0ffdc22aabdf3e"
+          }
+        },
+        {
+          "seed": 43,
+          "manifest_sha256": "23e3e97ffa5aec83aded5f85553c810f9d2d1cad1fd86f55a1524e815507c552",
+          "artifact_sha256": {
+            "checkpoint/config.json": "1c3596c6a2dfb0db2236314d23e21c90d86404703cb31b1323eb663e3c52e3e7",
+            "checkpoint/model.safetensors": "e8f2494cc8496dca5c080ee51aa654f2a2c0f3c541100ce3f33c4b9282b5c8a2",
+            "checkpoint/special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+            "checkpoint/tokenizer.json": "b67fc7d6eedc6786a8e4ceedada056b85f33bcd89ff5edafe0adaad292788c5d",
+            "checkpoint/tokenizer_config.json": "aa27e3d841007d8a04769817089ea8e93724064eac011e9e7ebb5e5a3477f442",
+            "checkpoint/vocab.txt": "79489a52be45e6fa033521e8ce8e4f62aedc0a742ee2aa6fc04667e5b0b1454d",
+            "metrics.json": "2b9a769ef6ee56343435d18f868026e834062c46b28477e93038519c264c2ff0",
+            "predictions.json": "a5352b6f67aa3bec817f262b4cd213a289a6d72971faec99d6f0579fda1f55dd"
+          }
+        }
+      ]
+    }
+  },
+  "sampling": {
+    "seed": 20261228,
+    "ranking": "ascending hex SHA256 of ASCII seed|split|bucket|document_idx|word_idx, then document_idx and word_idx",
+    "unit": "zero-based original document index and word index; stable across model seeds; no raw words in IDs",
+    "selection": "per model+seed; independently rank unique target positions per bucket, deduplicate union; summaries use selected_for, other bucket memberships descriptive only",
+    "split_caps": {
+      "dev": 2,
+      "test": 10
+    },
+    "buckets": [
+      "exact_match",
+      "missed_mention",
+      "boundary_error",
+      "false_positive",
+      "matched_negative"
+    ],
+    "span_definition": "strict IOB2 disease B followed by zero or more I tags; orphan predicted I ignored for span matches and counted separately; orphan gold I invalid",
+    "boundary_rule": "gold span has positive overlap with unmatched predicted span, or unmatched predicted span overlaps gold span; anchor at each unmatched span start",
+    "negative_matching": "same documents as selected nonnegative targets; candidates both gold and prediction O; hash rank, one per document first then remaining ranked positions if cap not full; no other docs or replacement",
+    "absent_bucket": "report count, do not substitute other buckets"
+  },
+  "target": {
+    "primary": "original predicted label at chosen word position fixed across all perturbations; verified against unperturbed exact benchmark context",
+    "span_score": "not in primary study; no span probability inferred from independent token probabilities",
+    "mask": "fixed model UNK at every visible subtoken/word; retain positions, padding/attention masks and original model context",
+    "window_attribution": "only visible word positions; original global word mapping retained; no implicit zero outside actual model context",
+    "ranking": "absolute score magnitude, stable position ties; signed comparisons only LIME and IG; attention unsigned not label-specific"
+  },
+  "explainers": {
+    "lime": {
+      "random_masks_per_fit": 256,
+      "anchors": "all-present, all-absent, one omission per visible word, in addition to random masks",
+      "kernel_width": 0.25,
+      "ridge_alpha": 0.001,
+      "seeds": [
+        41,
+        42,
+        43
+      ],
+      "fidelity_validation": "up to 128 distinct unseen masks per fit, not reused fitting masks; report achieved count and undefined when insufficient"
+    },
+    "ig": {
+      "steps": 25,
+      "baseline": "UNK embeddings, keep masks and context fixed"
+    },
+    "attention": {
+      "source": "last-layer mean heads, sum by word from target subtoken",
+      "label_specific": false
+    }
+  },
+  "evaluation": {
+    "primary_lime_seed": 42,
+    "metrics": [
+      "deletion_auc",
+      "insertion_auc",
+      "gap",
+      "pairwise magnitude/sign agreement",
+      "LIME surrogate fidelity",
+      "IG completeness",
+      "LIME repeat stability"
+    ],
+    "controls": {
+      "least_important": true,
+      "random_ranking_seeds": [
+        41,
+        42,
+        43
+      ],
+      "top_k": [
+        3,
+        5,
+        10
+      ],
+      "tie_break": "original position",
+      "optional_signed_descending": "secondary, signed attribution methods only; not primary magnitude ranking",
+      "target_locked": "not part of v1 primary/secondary comparison"
+    },
+    "uncertainty": {
+      "bootstrap_unit": "abstract/document",
+      "resamples": 2000,
+      "seed": 20261228,
+      "comparison": "paired exact same model, seed, split, target ID across methods; report effective counts/undefined and exploratory percentile 95% CIs"
+    },
+    "failure_gate": {
+      "max_setup_or_method_failure_rate": 0.0,
+      "require_all_nine_model_seeds": true,
+      "require_disjoint_dev_test": true,
+      "no_test_tuning": true,
+      "non_finite_scores": "fail, do not replace with zeros",
+      "undefined_metrics": "explicitly count and explain; exclude from metric mean only",
+      "reproduction": "exact original required by default; if unavailable, frozen reruns verified and recorded as distinct checkpoint identities before dev explanations; never claim identical results without byte match"
+    }
+  },
+  "runtime_budget": {
+    "max_dev_targets": 90,
+    "max_test_targets": 450,
+    "max_visible_words_recurrent": 114,
+    "max_visible_subtokens_transformer": 192,
+    "estimated_model_contexts": "up to 450 test plus 90 dev unique target contexts, before dedup; 3 LIME fits per target; one IG fit, transformer attention once; full deletion/insertion curves use n+1 masks each",
+    "policy": "batch masks within memory limits; checkpoint target-level result writes; record per-target elapsed time, manifest hash, run seed, method configuration; dev pilot estimates total runtime before held-out; no test-derived reduction, stop and mark incomplete rather than dropping hard targets"
+  },
+  "artifact_readiness": {
+    "original_bundles": "not located on fresh attached workspace; not included in repository; exact hashes pinned only",
+    "official_archives_and_bio": "retrieved locally and independently verified all archive, derived BIO and normalized split hashes on 2026-12-28; raw material not committed",
+    "held_out_execution": "blocked until authorized verified original or reproducible distinct bundles and successful dev pilot; issue #37"
+  }
+}
