@@ -73,3 +73,35 @@ selected checkpoint, and record all pilot failures and timings before freezing
 any test schedule. GALE (#35–36) remains independently gated. The real
 explanation matrix/results (#37), error analysis (#38) and final report (#40)
 remain explicitly not run by this recovery preparation.
+
+## Restart the isolated retraining matrix
+
+`run_frozen_retraining.py` validates the exact clean training source, original
+lock digests, frozen corpus, dependency snapshots, and (for transformers)
+source/conversion digests before each invocation. Use the same private root as
+the reproduction instructions, with `repo/`, `pretrained/`, `pretrained-safe/`
+and the local converted official corpus. Run the wrapper from the updated
+research checkout using a Python environment that includes the pinned core
+`seqeval` dependency. The model workers use their separate verified interpreters.
+
+```sh
+python code/run_frozen_retraining.py --root /private/recovery \
+   --official /private/official --tf-python /private/tf-venv/bin/python \
+   --hf-python /private/hf-venv/bin/python --models bilstm_crf --seeds 41
+# The preceding invocation is preflight only. To actually repeat frozen
+# training and score recognition once after development-only selection:
+python code/run_frozen_retraining.py --root /private/recovery \
+   --official /private/official --tf-python /private/tf-venv/bin/python \
+   --hf-python /private/hf-venv/bin/python --models bilstm_crf --seeds 41 --execute
+```
+
+A cohort lock prohibits simultaneous execution by this wrapper in one private
+root. One run at a time writes its start record, training log, end record and a
+verified per-run receipt; the same invocation safely revalidates and skips an
+already completed unique bundle. Multiple complete candidates cause a hard
+failure (rather than choosing based on test metrics); an incomplete directory
+is retained as a failed/interrupted attempt. Once the dev pilot succeeds, omit
+`--models` and `--seeds` to request all nine frozen neural runs. Never execute
+another process writing to these same bundle roots concurrently. Preserve the
+private root on durable storage. Local process interruption is not guaranteed
+resumable within a Trainer run; completed runs are the restart boundary.
