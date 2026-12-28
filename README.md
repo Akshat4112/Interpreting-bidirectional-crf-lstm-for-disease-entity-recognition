@@ -1,6 +1,7 @@
 # Interpreting BiLSTM-CRF Models for Disease Entity Recognition
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](docs/environments.md)
+[![Release](https://img.shields.io/github/v/release/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition)](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e)](LICENSE)
 [![Status: research preview](https://img.shields.io/badge/Status-research_preview-8b5cf6)](#research-status)
 
@@ -38,6 +39,12 @@ The evaluator uses **strict IOB2 entity-level micro precision, recall and
 F1** through seqeval. Token-level reports are diagnostic and include the
 background `O` class; they are not substitutes for entity-level results.
 
+## Final official NCBI Disease benchmark
+
+Completed **27 December 2026**; all **10/10 planned runs** are verified.
+The [v0.1.0 release notes](docs/releases/v0.1.0.md) summarize this benchmark
+and its reproducibility evidence.
+
 | Model | Precision (%) | Recall (%) | Entity F1 (%) | Runs |
 | --- | ---: | ---: | ---: | ---: |
 | Word-level Naive Bayes | 61.17 | 35.94 | 45.28 | 1 |
@@ -48,7 +55,14 @@ background `O` class; they are not substitutes for entity-level results.
 All 10 runs cover 100 official test abstracts, 24,495 tokens and 960 gold
 disease mentions. Neural means ± population standard deviation (percentage
 points) use seeds 41–43. Checkpoints were selected by development loss.
-[Full results, exact commands and provenance](docs/benchmarks/ncbi-official-2026-12-27/README.md).
+[Full results, exact commands and provenance](docs/benchmarks/ncbi-official-2026-12-27/README.md)
+and [machine-readable per-run results](docs/benchmarks/ncbi-official-2026-12-27/results.json).
+
+These measurements belong to frozen source commit
+[`2619503`](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/commit/26195038f9ceb982b2ecc46c7207c32322ed8043)
+and its documented runtime amendment. Later explanation engineering has not
+been evaluated as part of this benchmark. BiomedBERT has the highest mean F1
+in this suite; the BiLSTM-CRF/BiLSTM difference has no significance claim.
 
 Unit tests, tiny random-model training steps and successful model reloads
 establish limited functional checks. They do not measure clinical utility,
