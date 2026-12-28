@@ -1,0 +1,113 @@
+{
+  "source": "https://ftp.ncbi.nlm.nih.gov/pub/lu/BC5CDR/",
+  "release_readme_sha256": "926992c39d681becfdf9ba907de8d9e5096d1b44eabc014d22ba8f8d387a491f",
+  "protocol": "disease-only BIO; text-only Unicode word/punctuation tokenizer; one abstract per block; exact disease offsets and token boundaries; chemical and CID records validated then excluded",
+  "overlap_protocol": "PMID and NFKC/casefold/whitespace-collapse exact text hashes; not semantic deduplication or pretraining audit",
+  "ncbi_archive_sha256": {
+    "train": "26157233d70aeda0b2ac1dda4fc9369b0717bd888f5afe511d0c1c6a5ad307a0",
+    "dev": "61681ad09356619c8f4f3e1738663dd007ad0135720fdc90195120fea944cbe9",
+    "test": "b978442f39c739deb6619c70e7b07327d9eb1b71aff64996c02a592435583f46"
+  },
+  "ncbi_unique_documents": {
+    "train": 592,
+    "dev": 100,
+    "test": 100
+  },
+  "splits": {
+    "train": {
+      "source": "CDR_TrainingSet.PubTator.txt",
+      "source_sha256": "7afcec134e3d4871e74b0398d92850d3c9ac94c0bdc780003f2d60184c012bd8",
+      "documents": 500,
+      "disease_mentions": 4182,
+      "skipped_chemical_mentions": 5203,
+      "skipped_cid_relations": 1038,
+      "empty_disease_documents": 0,
+      "tokens": 118170,
+      "bio_sha256": "3810387809bf0ee0b8ff65841cc0ddd8731e199843a0ec1d51c7add6c87020cd",
+      "normalized_split_sha256": "ddb07f327aaac2c0a36b7efc8835047f11e5d051d594ecaa78f70d42fb393358",
+      "pmid_sha256": "95884a8b580b2f7d8d447fe1c9eeacb9f45a70beec6e7c7a428d00d87f725813",
+      "normalized_text_set_sha256": "0c96df65db17263f93e4d2bdb96e9eeef5c904cf24509326d68483f48d348ce8"
+    },
+    "dev": {
+      "source": "CDR_DevelopmentSet.PubTator.txt",
+      "source_sha256": "9e18d8e700168887a7919e62f67ac2ce2357e3f409a48ee992906abdd80fe3e5",
+      "documents": 500,
+      "disease_mentions": 4244,
+      "skipped_chemical_mentions": 5347,
+      "skipped_cid_relations": 1012,
+      "empty_disease_documents": 0,
+      "tokens": 117451,
+      "bio_sha256": "ee4fa13551cd2277ad79fb8763fdad61ed6fa1bef64d3d8d0dc6b727e104a5d4",
+      "normalized_split_sha256": "7f5e52fb44e38f882ced90fc95b7168c1c86bd18618165ddc8b7af285d3be07a",
+      "pmid_sha256": "631d480cfe9be6c8d923fab479d7e5e916446c602d3d9eaeac90578900dfdb9f",
+      "normalized_text_set_sha256": "68f68560e4320df2e93a7a932d69d20a5ff559dd0e98a174f115adb601be6468"
+    },
+    "test": {
+      "source": "CDR_TestSet.PubTator.txt",
+      "source_sha256": "a3c48d5f35bdfce20c2371778abedc9fd24d1da092207072e5181ad53c8d0e2f",
+      "documents": 500,
+      "disease_mentions": 4424,
+      "skipped_chemical_mentions": 5385,
+      "skipped_cid_relations": 1066,
+      "empty_disease_documents": 0,
+      "tokens": 124748,
+      "bio_sha256": "b8a216ea36dfb0047facda86620a59180f9c1fde973e84f02e9df8283d9adef2",
+      "normalized_split_sha256": "4038def7a58ba9d8265468bf62b3405bc35ac1f5d635116ab50ce5b0aa0f8e66",
+      "pmid_sha256": "06d1bd7da78e690b30463bc8c8da3a29daa5b1a931c9745cdcd247860c41b5f8",
+      "normalized_text_set_sha256": "cfda02bda2e3c2c20922a9d25e7d02792da81495ee38a5720e82a44e38f49f6b"
+    }
+  },
+  "overlap": {
+    "bc5cdr:train/ncbi:train": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:train/ncbi:dev": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:train/ncbi:test": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:dev/bc5cdr:train": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:dev/ncbi:train": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:dev/ncbi:dev": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:dev/ncbi:test": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:test/bc5cdr:train": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:test/bc5cdr:dev": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:test/ncbi:train": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:test/ncbi:dev": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    },
+    "bc5cdr:test/ncbi:test": {
+      "pmid_overlap": 0,
+      "normalized_exact_text_overlap": 0
+    }
+  },
+  "status": "source_and_conversion_preflight_only",
+  "training_status": "not_run",
+  "explanation_status": "not_run"
+}
