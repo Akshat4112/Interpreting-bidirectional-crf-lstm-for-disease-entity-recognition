@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -11,7 +12,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"code"))
 from explainers.quality_controls import perturbation_controls
 from report_explanation_examples import (BUCKETS,analysis_rows,expected_methods,run_report,
-                                         select_examples,validate_attempts)
+                                         select_examples,validate_attempts,verify_completion)
 
 
 def fixture(kind="transformer"):
@@ -96,6 +97,35 @@ class ExampleReportTests(unittest.TestCase):
         row["attributions"]=[0.,0.,0.]
         with self.assertRaisesRegex(ValueError,"fabricated"):
             validate_attempts(plan,a)
+
+    def test_driver_completion_digests_and_bindings(self):
+        plan,a=fixture()
+        plan.update(origin="retrained_frozen_protocol",config_id="c"*64)
+        canonical=lambda x:json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False).encode()
+        identity=lambda x:hashlib.sha256(canonical(x)).hexdigest()
+        for row in a:
+            row.update(plan_id=identity(plan),config_id=plan["config_id"],origin=plan["origin"],
+                       attempt_id=identity([row["target_id"],row["method"],row["seed"]]),
+                       dataset="ncbi",baseline="UNK",alignment={"document_word_indices":[2,3,4]},
+                       target_label_id=1 if row["target_label"]=="B-DISEASE" else 0,
+                       original_probability=.9,baseline_probability=.1)
+            row["record_sha256"]=identity(row)
+        raw=b"".join(canonical(row)+b"\n" for row in a)
+        sha=hashlib.sha256(raw).hexdigest()
+        completion={"plan_id":identity(plan),"checkpoint_id":plan["checkpoint_id"],
+                    "origin":plan["origin"],"split":plan["split"],"expected_attempts":len(a),
+                    "attempted":len(a),"scored":len(a),"failed":0,"missing":0,"complete":True,
+                    "attempts_sha256":sha}
+        verify_completion(plan,a,completion,sha)
+        with self.assertRaisesRegex(ValueError,"receipt"):
+            verify_completion(plan,a,completion,"b"*64)
+        wrong=copy.deepcopy(a);wrong[0]["attributions"][0]=.123
+        with self.assertRaisesRegex(ValueError,"record digest"):
+            verify_completion(plan,wrong,completion,sha)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError,"requires.*completion"):
+                run_report(plan,a,Path(tmp)/"new",source_kind="LOCAL EXPERIMENT (provenance review required)",
+                           plan_sha256="1"*64,attempt_sha256=sha)
 
     def test_report_outputs_are_sanitized_real_xml_and_counts(self):
         plan,a=fixture()

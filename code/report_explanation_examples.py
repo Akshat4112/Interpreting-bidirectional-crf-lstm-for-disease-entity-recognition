@@ -34,6 +34,51 @@ def _digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _identity(value):
+    return _digest(json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,
+                              allow_nan=False).encode("utf-8"))
+
+
+def verify_completion(plan, attempts, completion, attempt_sha256):
+    """Independently verify the driver's immutable receipt and record identities.
+
+    This is transport/integrity validation, not proof of correct model training.
+    Completed receipts with failures may be inspected but cannot yield a passed
+    report. Incomplete/missing attempt inventory is rejected by validation.
+    """
+    plan_id=_identity(plan)
+    expected=len(plan["targets"])*len(expected_methods(plan["model_kind"]))
+    scored=sum(a["status"]=="scored" for a in attempts)
+    if plan.get("origin") not in {"original","retrained_frozen_protocol"}:
+        raise ValueError("unsupported checkpoint origin")
+    if not isinstance(plan.get("config_id"),str) or not re.fullmatch(r"[0-9a-f]{64}",plan["config_id"]):
+        raise ValueError("missing frozen engine config id")
+    checks={"plan_id":plan_id,"checkpoint_id":plan["checkpoint_id"],"origin":plan["origin"],
+            "split":plan["split"],"expected_attempts":expected,"attempted":len(attempts),
+            "scored":scored,"failed":len(attempts)-scored,"missing":expected-len(attempts),
+            "complete":bool(expected and scored==expected),"attempts_sha256":attempt_sha256}
+    if any(completion.get(k)!=v for k,v in checks.items()):
+        raise ValueError("completion receipt does not match exact plan/attempt bytes and counts")
+    target_frames={}
+    for a in attempts:
+        expected_id=_identity([a["target_id"],a["method"],a["seed"]])
+        binding={"plan_id":plan_id,"config_id":plan["config_id"],"origin":plan["origin"],
+                 "checkpoint_id":plan["checkpoint_id"],"attempt_id":expected_id,
+                 "dataset":"ncbi","baseline":"UNK"}
+        if any(a.get(k)!=v for k,v in binding.items()):
+            raise ValueError("attempt binding differs from frozen plan")
+        if a.get("record_sha256")!=_identity({k:v for k,v in a.items() if k!="record_sha256"}):
+            raise ValueError("attempt record digest mismatch")
+        if a["status"]=="scored":
+            frame={k:a[k] for k in ("word_positions","target_local_idx","alignment","target_label_id")}
+            prob=(a["original_probability"],a["baseline_probability"])
+            if any(not _number(x) or not 0<=x<=1 for x in prob):
+                raise ValueError("invalid attempt probability endpoints")
+            old_frame,old_prob=target_frames.setdefault(a["target_id"],(frame,prob))
+            if old_frame!=frame or any(not math.isclose(x,y,abs_tol=1e-6) for x,y in zip(prob,old_prob)):
+                raise ValueError("exact driver target alignment/endpoints differ")
+
+
 def _number(x):
     return type(x) in (float,int) and math.isfinite(x)
 
@@ -158,7 +203,7 @@ def validate_attempts(plan, attempts):
             if positions.setdefault(key[0],pos)!=pos:
                 raise ValueError("methods use different visible target contexts")
             vector=_vector(a["attributions"],len(pos))
-            if key[1]=="attention" and any(x<0 for x in vector):
+            if key[1]=="attention" and (any(x<0 for x in vector) or sum(vector)>1+1e-5):
                 raise ValueError("attention cannot be signed")
             if key[2]==42 and a.get("controls") is None:
                 raise ValueError("missing primary method controls")
@@ -169,6 +214,8 @@ def validate_attempts(plan, attempts):
                     raise ValueError("ranking information flag disagrees with attribution vector")
                 c=a["controls"]["curves"]["magnitude"]
                 pair=(c["original_probability"],c["baseline_probability"])
+                if "original_probability" in a and any(not math.isclose(a[k],value,abs_tol=1e-6) for k,value in zip(("original_probability","baseline_probability"),pair)):
+                    raise ValueError("record endpoint differs from control curve")
                 original=endpoints.setdefault(key[0],pair)
                 if any(not math.isclose(x,y,abs_tol=1e-6) for x,y in zip(pair,original)):
                     raise ValueError("method endpoints differ for the same target")
@@ -339,9 +386,14 @@ def figure_svg(methods, example_id, bucket, selection, target_label, source_kind
     return "\n".join(p)
 
 
-def run_report(plan,attempts,output,*,source_kind, plan_sha256, attempt_sha256):
+def run_report(plan,attempts,output,*,source_kind, plan_sha256, attempt_sha256,
+               completion=None, completion_sha256=None):
     if source_kind not in ("SYNTHETIC FIXTURE","LOCAL EXPERIMENT (provenance review required)"):
         raise ValueError("explicit source label required")
+    if source_kind.startswith("LOCAL EXPERIMENT") and completion is None:
+        raise ValueError("local experiment mode requires the driver's completion receipt")
+    if completion is not None:
+        verify_completion(plan,attempts,completion,attempt_sha256)
     targets,by_key,rows,checkpoint=analysis_rows(plan,attempts)
     summary=summarize_metric_rows(rows) if rows else {"summaries":[],"paired_contrasts":[]}
     # The source table contains local target/document IDs; summary only contains aggregates.
@@ -365,6 +417,8 @@ def run_report(plan,attempts,output,*,source_kind, plan_sha256, attempt_sha256):
     report={"source_kind":source_kind,"protocol_id":plan["protocol_id"],"split":plan["split"],
             "model_kind":plan["model_kind"],"model_seed":plan["model_seed"],
             "checkpoint_id":checkpoint,"plan_sha256":plan_sha256,"attempt_sha256":attempt_sha256,
+            "origin":plan.get("origin") if completion is not None else None,
+            "completion_sha256":completion_sha256,"completion_verified":completion is not None,
             "plan_coverage":{k:plan["coverage"][k] for k in ("documents","tokens","orphan_predicted_i_tokens",
                              "candidate_counts","selected_counts","unique_targets","negative_match_documents","empty_buckets")},"attempt_counts":coverage,"examples":selected,
             "all_attempts_scored":all(a["status"]=="scored" for a in by_key.values()) and bool(by_key),
@@ -389,11 +443,15 @@ def main(argv=None):
     p.add_argument("--plan",type=Path,required=True)
     p.add_argument("--attempts",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--completion",type=Path,help="driver completion.json; required for a local experiment")
     p.add_argument("--source-kind",choices=("SYNTHETIC FIXTURE","LOCAL EXPERIMENT (provenance review required)"),required=True)
     args=p.parse_args(argv)
     plan,attempts=args.plan.read_bytes(),args.attempts.read_bytes()
+    completion_raw=args.completion.read_bytes() if args.completion else None
     report=run_report(json.loads(plan),[json.loads(line) for line in attempts.splitlines() if line.strip()],args.out,
-                      source_kind=args.source_kind,plan_sha256=_digest(plan),attempt_sha256=_digest(attempts))
+                      source_kind=args.source_kind,plan_sha256=_digest(plan),attempt_sha256=_digest(attempts),
+                      completion=json.loads(completion_raw) if completion_raw is not None else None,
+                      completion_sha256=_digest(completion_raw) if completion_raw is not None else None)
     print(f"{report['source_kind']}: {len(report['examples'])} sanitized example figures")
     return 0 if report["all_attempts_scored"] else 2
 

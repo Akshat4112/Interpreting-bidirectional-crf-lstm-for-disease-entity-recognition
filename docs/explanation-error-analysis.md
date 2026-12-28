@@ -11,13 +11,17 @@ and corpus verification, and held-out work before producing a research report.
 python code/report_explanation_examples.py \
   --plan results/local-target-plan.json \
   --attempts results/local-attempts.jsonl \
+  --completion results/completion.json \
   --out results/local-error-report \
   --source-kind 'LOCAL EXPERIMENT (provenance review required)'
 ```
 
 Synthetic tests use `--source-kind 'SYNTHETIC FIXTURE'` instead. Both labels
-are embedded in every figure. Neither option independently verifies model or
-corpus provenance. No raw target rows, registered model weights or source text
+are embedded in every figure. Actual mode requires the frozen driver completion receipt and independently
+rechecks canonical plan ID, per-record digests, engine/model bindings,
+raw attempt file digest and all coverage counts. A completed receipt with
+recorded failures produces a non-passing report; absent inventory is rejected.
+These integrity checks do not independently verify model or corpus provenance. No raw target rows, registered model weights or source text
 are included in generated outputs. Inspect results before sharing; output is
 local, not automatically committed. The source plan and attempts are not safe
 to publish. The output directory must be new.
