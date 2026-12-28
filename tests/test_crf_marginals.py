@@ -29,6 +29,56 @@ def enumerate_paths(emissions, transitions):
                      for t in range(time)])
 
 
+class OfficialIdentityTests(unittest.TestCase):
+    def test_receipt_classification_and_fail_closed_official_metadata(self):
+        """Exercise receipt comparisons only; no real checkpoint is loaded here."""
+        import copy
+        import json
+        from unittest.mock import patch
+        from verify_crf_marginals import OFFICIAL_RESULTS, verify_identity
+        results = json.loads(OFFICIAL_RESULTS.read_text(encoding="utf-8"))
+        protocol = results["protocol"]
+        receipt = results["models"]["bilstm_crf"]["runs"][0]
+        splits = {split: {"sha256": digest,
+                          "sequences": protocol["corpus"]["splits"][split]["unique_documents"],
+                          "tokens": protocol["corpus"]["splits"][split]["tokens"]}
+                  for split, digest in results["official_normalized_split_sha256"].items()}
+        manifest = {"dataset": "ncbi", "model_kind": "bilstm_crf", "seed": receipt["seed"],
+                    "splits": splits, "artifacts": dict(receipt["artifact_sha256"]),
+                    "hyperparameters": dict(protocol["recurrent"]),
+                    "evaluation": {"segmentation": "document", "windowing": "non-overlapping chunks",
+                                   "selection": "minimum official dev loss"}}
+        with tempfile.TemporaryDirectory() as root:
+            bundle = Path(root)
+            (bundle / "manifest.json").write_text("mocked identity metadata", encoding="utf-8")
+            dev = bundle / "dev.iob"
+            dev.write_text("mocked development bytes", encoding="utf-8")
+            dev_sha = protocol["corpus"]["splits"]["dev"]["bio_sha256"]
+            original_sha = receipt["manifest_sha256"]
+            with patch("verify_crf_marginals.validate_manifest", return_value=manifest), \
+                    patch("verify_crf_marginals.load_iob"), \
+                    patch("verify_crf_marginals.fingerprint", return_value=splits["dev"]), \
+                    patch("verify_crf_marginals.digest_file", side_effect=lambda path: dev_sha if path == dev else original_sha):
+                verified, _, _ = verify_identity(bundle, dev, original_sha, "original-benchmark")
+                self.assertEqual(verified["artifacts"], receipt["artifact_sha256"])
+                with self.assertRaisesRegex(ValueError, "must not be labeled retrained"):
+                    verify_identity(bundle, dev, original_sha, "retrained-official")
+            replacement = copy.deepcopy(manifest)
+            replacement["artifacts"]["model.keras"] = "f" * 64
+            new_sha = "e" * 64
+            with patch("verify_crf_marginals.validate_manifest", return_value=replacement), \
+                    patch("verify_crf_marginals.load_iob"), \
+                    patch("verify_crf_marginals.fingerprint", return_value=splits["dev"]), \
+                    patch("verify_crf_marginals.digest_file", side_effect=lambda path: dev_sha if path == dev else new_sha):
+                verified, _, _ = verify_identity(bundle, dev, new_sha, "retrained-official")
+                self.assertEqual(verified["artifacts"]["model.keras"], "f" * 64)
+                with self.assertRaisesRegex(ValueError, "does not match an original"):
+                    verify_identity(bundle, dev, new_sha, "original-benchmark")
+                replacement["hyperparameters"]["epochs"] += 1
+                with self.assertRaisesRegex(ValueError, "Frozen recurrent hyperparameter mismatch"):
+                    verify_identity(bundle, dev, new_sha, "retrained-official")
+
+
 @unittest.skipIf(tf is None, "TensorFlow optional environment is not installed")
 class CRFMarginalTests(unittest.TestCase):
     def setUp(self):
@@ -190,6 +240,53 @@ class CRFMarginalTests(unittest.TestCase):
             self.assertIsNotNone(gradient)
             self.assertTrue(np.all(np.isfinite(gradient.numpy())))
             self.assertGreater(float(tf.linalg.norm(gradient)), 0.0)
+            # Exercise the actual CLI verifier on a synthetic, genuinely trained
+            # checkpoint with a manifest. No official-corpus claim is made.
+            from Train import Encoder
+            from data_loader import NERDataset, load_iob
+            from run_artifacts import (digest_file, new_run_dir, split_fingerprints,
+                                       write_json, write_manifest)
+            from verify_crf_marginals import verify_checkpoint, verify_identity
+            root = Path(root)
+            run = new_run_dir(root, "bilstm_crf", 42)
+            restored.save(run / "model.keras")
+            encoder = Encoder(max_len=4, vocab_size=6)
+            encoder.word2idx = {"PAD": 0, "UNK": 1, "a": 2, "b": 3,
+                                "c": 4, "d": 5, "e": 6, "f": 7}
+            encoder.tag2idx = {"O": 0, "B-DISEASE": 1, "I-DISEASE": 2}
+            encoder.save(run / "encoder.json")
+            dev_path = root / "dev.iob"
+            dev_path.write_text("unknown\tO\na\tB-DISEASE\n\nb\tO\nc\tO\nd\tB-DISEASE\ne\tI-DISEASE\n", encoding="utf-8")
+            dev = load_iob(dev_path, segment="document")
+            train = NERDataset([["train"]], [["O"]], "train")
+            test = NERDataset([["test"]], [["O"]], "test")
+            # Minimal synthetic fixture receipt; the verifier does not read
+            # held-out predictions or metrics, but still verifies their hashes.
+            write_json(run / "metrics.json", {"fixture": True})
+            write_json(run / "predictions.json", {"fixture": True})
+            write_manifest(run, model_kind="bilstm_crf", dataset="synthetic", seed=42,
+                           splits=split_fingerprints(train=train, dev=dev, test=test),
+                           hyperparameters={"max_len": 4, "vocab_size": 6,
+                                            "tag2idx": encoder.tag2idx},
+                           evaluation={"segmentation": "document", "windowing": "non-overlapping chunks"})
+            digest = digest_file(run / "manifest.json")
+            report = verify_checkpoint(run, dev_path, digest, "synthetic")
+            self.assertEqual(report["origin"], "synthetic")
+            self.assertEqual(report["dev_coverage_check"], {"documents": 2, "tokens": 6})
+            self.assertTrue(report["viterbi_invariance"])
+            self.assertFalse(report["heldout_inference_performed"])
+            self.assertTrue(report["finite_embedding_gradient"])
+            self.assertLess(report["max_partition_gradient_delta"], 2e-5)
+            with self.assertRaisesRegex(ValueError, "Manifest digest"):
+                verify_identity(run, dev_path, "0" * 64, "synthetic")
+            with self.assertRaisesRegex(ValueError, "Dataset does not match"):
+                verify_identity(run, dev_path, digest, "original-benchmark")
+            dev_path.write_text("different\tO\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Development split mismatch"):
+                verify_identity(run, dev_path, digest, "synthetic")
+            (run / "metrics.json").write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Artifact hash mismatch"):
+                verify_identity(run, dev_path, digest, "synthetic")
 
 
 if __name__ == "__main__":

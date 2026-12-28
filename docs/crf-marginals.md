@@ -61,3 +61,30 @@ padding and Viterbi invariance, and train/save/reload a synthetic model to
 check unchanged reproducibility and finite embedding gradients. These are
 engineering checks, not measurements of explainability on the official
 NCBI corpus. Verify the actual model bundle before a real-corpus run.
+
+## Independent saved-checkpoint development smoke
+
+Given a verified run and an expected manifest SHA-256 from its trusted
+execution receipt (not a digest copied from an untrusted run), run:
+
+```sh
+python code/verify_crf_marginals.py \\
+  --bundle /path/to/verified/run \\
+  --dev /path/to/official/dev.iob \\
+  --expected-manifest-sha256 <receipt-digest> \\
+  --origin retrained-official
+```
+
+Select `original-benchmark` only for an exact match to the original
+published recognition benchmark manifest and artifact hashes; select
+`retrained-official` for a new receipt with the same frozen official corpus
+and recurrent hyperparameters, or `synthetic` for a synthetic test fixture.
+The verifier checks the complete bundle integrity, normalized development
+fingerprint (and all frozen split fingerprints and official dev BIO bytes
+for real runs), then checks the deterministic first valid token of the first
+development chunk. It compares all token probabilities in that chunk to the
+autodiff gradient of the independent training-time log partition function,
+checks normalization, padding, Viterbi invariance and finite embedding-space
+gradients. It returns sanitized JSON, does not run held-out inference, and
+never treats a replacement checkpoint as the original. This is a smoke
+check, not the research sampler or a faithfulness measurement.
