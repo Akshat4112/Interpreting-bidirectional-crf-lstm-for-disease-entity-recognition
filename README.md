@@ -17,7 +17,10 @@ attribution and agreement between explanation methods.
 <a id="research-status"></a>
 **Status: research preview; official NCBI benchmark complete (10/10 runs).**
 The frozen, corrected models have verified held-out entity-level results.
-Explanation experiments and independent-domain validation remain separate research work.
+The central explainability study remains **in progress**: the recognition
+benchmarks are not explanation-quality results, and full held-out explanation
+measurements have not yet been verified. See the [draft explanation research
+report](docs/explanation-report/README.md) and its [acceptance checklist](docs/explanation-report/acceptance-checklist.md).
 Historical accuracy values and checkpoints must not be interpreted as
 held-out entity-level F1 results for the current implementation.
 
@@ -211,27 +214,53 @@ coverage preservation alone does not establish unchanged model quality.
 New runs write immutable-name bundles with checkpoint-specific encoder or
 tokenizer, manifests, normalized split fingerprints and predictions. See
 [run bundle documentation](docs/run-bundles.md); use the exact manifest
-path, not a legacy weight-file glob. The fixed-target explanation driver accepts only verified transformer bundles; historical explanation implementations remain unsupported.
+path, not a legacy weight-file glob. The original sentence-based fixed-target
+experiment accepts verified transformer bundles; see the research follow-up
+below for the official document-level explanation scope.
 
-## Explanation experiments and remaining work
+## Explainability research and remaining work
 
-Explanation modules are experimental. The fixed-target study uses one
-verified transformer checkpoint per dataset, position-dependent local
-surrogate scores, Integrated Gradients and unsigned attention diagnostics.
-See [explanation protocol and output schema](docs/explanation-study.md).
-The driver requires checkpoint-specific provenance bundles (#11) and
-authorized local datasets; it is not evidence of full-corpus results.
+The central research question is whether position-aware explanations faithfully
+characterize disease-tagging decisions, especially BiLSTM-CRF. The complete
+recognition benchmark above is a prerequisite, **not an answer to that question**.
 
-The same-checkpoint protocol, domain-specific summaries, explicit failures
-and faithfulness outputs address the engineering concerns in #7, #8 and #12.
-The verified held-out NCBI benchmark is separate from explanation evaluation.
-An independent-domain statistical explanation protocol remains unexecuted.
+```mermaid
+flowchart LR
+    A["Verified trained checkpoint"] --> B["Fixed predicted BIO tag + original word"]
+    B --> C["Exact inference window"]
+    C --> D["LIME / integrated gradients"]
+    C --> E["Unsigned transformer attention"]
+    D --> F["Fixed-score perturbation and stability controls"]
+    E --> F
+    F --> G["Document-clustered aggregate evidence"]
+```
 
-The earlier GALE goal is historical project scope, not a verified working
-implementation. Attention weights alone do not establish causal feature
-importance. Any published explanation comparison must state its model,
-fixed target, tokenization, sign convention, failure/coverage accounting
-and faithfulness protocol.
+This is the planned explanation-study workflow, not an illustration of
+measured explanation superiority. The existing exploratory sentence-based
+transformer driver and its checks are described in the
+[experimental explanation documentation](docs/explanation-study.md). Its
+outputs are not the complete official-corpus study.
+
+| Workstream | Research status |
+| --- | --- |
+| Official recognition benchmark | Complete; separately verified 10/10 runs |
+| Fixed-target, same-checkpoint explanation protocol | Research follow-up; see [issue #30](https://github.com/Akshat4112/Interpreting-bidirectional-crf-lstm-for-disease-entity-recognition/issues/30) |
+| CRF marginals and exact-context explanations | Engineering and validation follow-up; no full-corpus explanation result claimed |
+| Official held-out explanation metrics and error analysis | Pending verified experiments and aggregated outputs |
+| Historical GALE reproduction | Pending verified original specification; no method/result claim |
+| Independent-domain explanation comparison | Deferred extension; not evaluated |
+
+The [draft research report](docs/explanation-report/README.md) specifies
+methods, planned result tables, cohort provenance and evidence limits. The
+[acceptance checklist](docs/explanation-report/acceptance-checklist.md)
+requires exact run/coverage/CI receipts before the study can be labeled final.
+If original recognition checkpoints are no longer available, any frozen-plan
+recreation must have separate verified manifest/artifact identities and
+recomputed recognition results; do not attach old accuracy to a new model.
+
+Attention weights are unsigned diagnostics, not causal feature importance.
+A masking-based faithfulness result is not clinical validation. No peer
+review, state-of-the-art or explanation superiority claim is made here.
 
 ## Repository map
 
@@ -243,6 +272,7 @@ and faithfulness protocol.
 | `code/Train.py`, `code/crf_layer.py` | Recurrent training and CRF |
 | `code/train_biobert.py` | Transformer fine-tuning |
 | `code/explainers/` | Experimental saliency metrics and adapters |
+| `docs/explanation-report/` | Draft research report and evidence acceptance gates |
 | `tests/` | Synthetic regressions and optional-framework smoke tests |
 | `requirements/` | Dependency manifests and platform-specific locks |
 | `archive/` | Historical implementations |

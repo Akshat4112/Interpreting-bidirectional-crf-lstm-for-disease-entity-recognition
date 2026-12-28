@@ -6,6 +6,7 @@ unmaintained as of 2025). Implements:
 
   - log-likelihood loss via the forward algorithm
   - Viterbi decoding at inference
+  - differentiable token-tag marginals via masked forward-backward
 
 Inputs to `call(unary_scores)` are emission scores of shape
 `(batch, max_len, n_tags)`. The layer adds learned transition scores of
@@ -82,6 +83,93 @@ class CRF(layers.Layer):
         idx = tf.stack([seq_len - 1, tf.range(tf.shape(potentials)[0])], axis=1)
         last_per_row = tf.gather_nd(last, idx)
         return tf.reduce_logsumexp(last_per_row, axis=-1)
+
+    def token_marginals(self, potentials, mask=None):
+        """Return exact ``P(y_t=k | x)`` of this trained linear-chain CRF.
+
+        ``potentials`` must be the actual pre-CRF emissions, not the integer
+        Viterbi output; ``mask`` is a boolean, right-padded contiguous token
+        mask. The returned shape is ``(batch, time, n_tags)`` and padded
+        positions are zero (not probability distributions). No BIO transition
+        constraints are imposed beyond the model's learned transition matrix:
+        this is the same unconstrained CRF as the training loss and decoder,
+        with fixed zero start/end scores. In particular a marginal is not a
+        Viterbi confidence or a whole-span probability.
+
+        Forward/backward messages are computed in log space and normalized at
+        every step. Their arbitrary per-step normalizers cancel in the token
+        softmax. This is differentiable with respect to the input emissions
+        and the actual learned transition weights, and does not mutate the
+        cached loss/accuracy state or the serialized layer configuration.
+        """
+        if not self.built:
+            raise ValueError("Build or load the CRF before computing marginals")
+        potentials = tf.convert_to_tensor(potentials)
+        if not potentials.dtype.is_floating:
+            raise ValueError("CRF marginals require floating-point emissions")
+        # Avoid accumulating scores in reduced precision under mixed precision.
+        dtype = tf.float64 if potentials.dtype == tf.float64 else tf.float32
+        potentials = tf.cast(potentials, dtype)
+        tf.debugging.assert_rank(potentials, 3, message="CRF emissions must have rank 3")
+        shape = tf.shape(potentials)
+        batch, time = shape[0], shape[1]
+        tf.debugging.assert_positive(batch, message="CRF requires a nonempty batch")
+        tf.debugging.assert_positive(time, message="CRF requires at least one timestep")
+        tf.debugging.assert_equal(shape[2], self.n_tags, message="CRF tag dimension mismatch")
+        if mask is None:
+            mask = tf.ones(shape[:2], dtype=tf.bool)
+        else:
+            mask = tf.convert_to_tensor(mask)
+            if mask.dtype != tf.bool:
+                raise ValueError("CRF marginal mask must be boolean")
+            tf.debugging.assert_rank(mask, 2, message="CRF mask must have rank 2")
+            tf.debugging.assert_equal(tf.shape(mask), shape[:2], message="CRF mask shape mismatch")
+        lengths = self._sequence_lengths(potentials, mask)
+        tf.debugging.assert_positive(lengths, message="CRF does not support empty sequences")
+        tf.debugging.assert_equal(mask, tf.sequence_mask(lengths, time),
+                                  message="CRF requires right-padded contiguous masks")
+        # Padded emissions may be arbitrary and must never affect valid tokens
+        # or gradients. In particular, sanitize them before log-space math.
+        emissions = tf.where(mask[..., None], potentials, tf.zeros_like(potentials))
+        transitions = tf.cast(self.transitions, dtype)
+        tf.debugging.assert_all_finite(emissions, "Nonfinite CRF emissions at valid positions")
+        tf.debugging.assert_all_finite(transitions, "Nonfinite CRF transitions")
+        # Path-independent scalar shifts preserve probabilities while keeping
+        # intermediate scores centered even for long sequences.
+        emissions = emissions - tf.reduce_max(emissions, axis=-1, keepdims=True)
+        transitions = transitions - tf.reduce_max(transitions)
+
+        first = tf.nn.log_softmax(emissions[:, 0, :], axis=-1)
+        alphas = tf.TensorArray(dtype, size=time).write(0, first)
+
+        def forward(t, previous, messages):
+            score = emissions[:, t, :] + tf.reduce_logsumexp(
+                previous[..., None] + transitions, axis=1)
+            current = tf.nn.log_softmax(score, axis=-1)
+            return t + 1, current, messages.write(t, current)
+
+        _, _, alphas = tf.while_loop(lambda t, *_: t < time, forward,
+                                     (1, first, alphas))
+
+        # Each row has its own end token. For a suffix padded timestep, or the
+        # last valid timestep, the backward message is the zero boundary score.
+        last = tf.zeros_like(first)
+        betas = tf.TensorArray(dtype, size=time).write(time - 1, last)
+
+        def backward(t, following, messages):
+            score = tf.reduce_logsumexp(
+                transitions + (emissions[:, t + 1, :] + following)[:, None, :], axis=2)
+            normalized = tf.nn.log_softmax(score, axis=-1)
+            current = tf.where(mask[:, t + 1, None], normalized, tf.zeros_like(normalized))
+            return t - 1, current, messages.write(t, current)
+
+        _, _, betas = tf.while_loop(lambda t, *_: t >= 0, backward,
+                                    (time - 2, last, betas))
+        log_joint = tf.transpose(alphas.stack() + betas.stack(), [1, 0, 2])
+        probabilities = tf.nn.softmax(log_joint, axis=-1)
+        probabilities = tf.where(mask[..., None], probabilities, tf.zeros_like(probabilities))
+        tf.debugging.assert_all_finite(probabilities, "Nonfinite CRF marginals")
+        return probabilities
 
     def _seq_score(self, potentials, tag_ids, seq_len):
         # Sum of unary + transition scores along the gold sequence.
