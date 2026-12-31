@@ -7,6 +7,34 @@ Run the diagnostics only after the study sampling/window/checkpoint protocol
 has been fixed. Validate on synthetic and development examples before held-out
 execution. Do not select hyperparameters or baseline settings on held-out data.
 
+## Independently audited control receipts
+
+Every curve retains the actual ordered local-position permutation in its
+local receipt. The frozen runner and sanitized-example report independently
+validate the permutation against the saved attribution vector (descending
+magnitude, ascending magnitude, descending signed score only where
+applicable, and the same three seeded NumPy permutations). The derivation
+audit does **not** call the explainer or checkpoint. It reconstructs every
+Boolean kept mask as an integer bitset, checks equal probabilities for the
+same mask wherever control curves overlap, and recomputes endpoint deltas,
+AUCs, gaps, full top-k summaries, random-mean top-k and area values,
+advantages and rank-informative flags. Across primary methods for one exact
+target/window/checkpoint, shared masks must agree within the existing
+fixed-target endpoint tolerance even when methods ran in separate resumed
+processes. Synthetic positive and tampered/rehashed negative controls
+exercise this contract; internally correct AUC arithmetic is not sufficient
+to establish a common scorer.
+
+This is a local receipt **consistency audit**, not independent model
+execution/attestation or proof of the physical probability values. The
+private receipts, attribution vectors and model/corpus artifact hashes
+still require separately verified custody. No protocol hyperparameters or
+recognition findings change. The scientific engine binds the new audit
+source digest; if a formal study had been started under an older engine,
+keep that study intact and use a new separately identified root for this
+engine rather than silently rewriting old receipts or dropping the new
+order requirement.
+
 ## Fixed-target perturbation controls
 
 `explainers.quality_controls.perturbation_controls(words, attribution,

@@ -21,7 +21,10 @@ are embedded in every figure. Actual mode requires the frozen driver completion 
 rechecks canonical plan ID, per-record digests, engine/model bindings,
 raw attempt file digest and all coverage counts. A completed receipt with
 recorded failures produces a non-passing report; absent inventory is rejected.
-These integrity checks do not independently verify model or corpus provenance. No raw target rows, registered model weights or source text
+The report also uses the independent [control-receipt audit](explanation-quality.md):
+rebuild frozen ranking permutations and mask identities, recompute every
+curve summary and compare shared mask probabilities across methods for the
+same exact target. These integrity checks do not independently verify model or corpus provenance. No raw target rows, registered model weights or source text
 are included in generated outputs. Inspect results before sharing; output is
 local, not automatically committed. The source plan and attempts are not safe
 to publish. The output directory must be new.

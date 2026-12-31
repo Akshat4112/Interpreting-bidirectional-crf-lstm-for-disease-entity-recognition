@@ -47,6 +47,7 @@ def _score(score_masks, masks):
 
 
 def _curve(n, order, score_masks, k_values):
+    order = [int(i) for i in order]
     masks = np.ones((n + 1, n), dtype=bool)
     for i, index in enumerate(order, 1):
         masks[i:, index] = False
@@ -57,6 +58,7 @@ def _curve(n, order, score_masks, k_values):
     auc = lambda curve: float(((curve[:-1] + curve[1:]) / 2).mean())
     da, ia = auc(d), auc(ins)
     return {
+        "order": order,
         "deletion_auc": da, "insertion_auc": ia, "gap": ia-da,
         "original_probability": float(d[0]), "baseline_probability": float(d[-1]),
         "score_delta": float(d[0] - d[-1]),

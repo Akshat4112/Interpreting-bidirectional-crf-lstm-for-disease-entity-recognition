@@ -7,6 +7,13 @@ nine model/seed identities, formal development runs and held-out attempts are
 verified. See [protocol v1](ncbi-explainability-protocol-v1.md) and
 [checkpoint recovery](explanation-checkpoint-recovery.md).
 
+Before resuming or finalizing a run, the current engine checks the saved
+control permutations and all derived metrics as well as consistent scores
+for any identical kept mask across methods (see [control receipts](explanation-quality.md)).
+Earlier engineering smokes remain separate evidence. A study root made under
+another engine digest stays immutable; use a new root rather than patching
+old control receipts.
+
 ## Engineering smoke versus formal study
 
 A development-only smoke of an individual available checkpoint can use

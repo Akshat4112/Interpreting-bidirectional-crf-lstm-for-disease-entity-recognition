@@ -24,6 +24,7 @@ from explanation_protocol import (MANIFEST, load_protocol, select_targets, verif
                                   verify_original_bundle, verify_retrained_bundle)
 from run_artifacts import digest_file, fingerprint, software_versions
 from explainers.local_surrogate import positional_lime_diagnostics
+from explainers.control_receipts import verify_control_receipt
 from explainers.quality_controls import (perturbation_controls, ig_completeness,
                                          attribution_agreement, seed_stability)
 
@@ -42,6 +43,7 @@ BOUND_FILES = (
     "code/explainers/recurrent.py", "code/explainers/document_window.py",
     "code/explainers/same_model.py", "code/explainers/local_surrogate.py",
     "code/explainers/quality_controls.py", "code/explainers/saliency_metrics.py",
+    "code/explainers/control_receipts.py",
     "docs/ncbi-explainability-protocol-v1.json", "docs/explanation-quality-config.json",
 )
 
@@ -235,40 +237,9 @@ def close(a,b,tol=1e-6):
     return finite_number(a) and finite_number(b) and math.isclose(a,b,abs_tol=tol,rel_tol=tol)
 
 
-def validate_controls(controls, n, signed, original, baseline):
-    if controls.get("word_count")!=n or controls.get("signed") is not signed:
-        raise ValueError("control word count/sign policy differs")
-    if type(controls.get("ranking_informative")) is not bool:
-        raise ValueError("invalid ranking-informative flag")
-    curves=controls.get("curves",{})
-    keys=["magnitude","least"] + (["signed_descending"] if signed else [])
-    if not signed and "signed_descending" in curves:
-        raise ValueError("unsigned method has signed control")
-    random=curves.get("random",[])
-    if [r.get("seed") for r in random]!=[41,42,43]:
-        raise ValueError("missing frozen random ranking controls")
-    for r in [curves.get(k,{}) for k in keys]+random:
-        d,i=r.get("deletion_curve",[]),r.get("insertion_curve",[])
-        if (len(d)!=n+1 or len(i)!=n+1 or not all(probability(v) for v in d+i)
-                or not(close(d[0],original) and close(d[-1],baseline)
-                       and close(i[0],baseline) and close(i[-1],original))):
-            raise ValueError("control probability curve or endpoints invalid")
-        da=sum((a+b)/2 for a,b in zip(d,d[1:]))/n
-        ia=sum((a+b)/2 for a,b in zip(i,i[1:]))/n
-        if not(close(r.get("deletion_auc"),da) and close(r.get("insertion_auc"),ia)
-               and close(r.get("gap"),ia-da)
-               and close(r.get("original_probability"),original)
-               and close(r.get("baseline_probability"),baseline)):
-            raise ValueError("control summary differs from curve")
-        for k in (3,5,10):
-            top=r.get("top_k",{}).get(str(k),{}); idx=min(k,n)
-            if (top.get("effective_k")!=idx or not close(top.get("deletion_drop"),d[0]-d[idx])
-                    or not close(top.get("insertion_gain"),i[idx]-i[0])):
-                raise ValueError("control top-k summary differs from curve")
-    for field in ("deletion_auc","insertion_auc","gap"):
-        mean=sum(r[field] for r in random)/3
-        if not close(curves.get("random_mean",{}).get(field),mean):
-            raise ValueError("random control aggregate differs from frozen repeats")
+def validate_controls(controls, values, signed, original, baseline, *, shared_scores=None):
+    verify_control_receipt(controls, values, signed=signed, original=original,
+                           baseline=baseline, shared_scores=shared_scores)
 
 
 def validate_diagnostics(row,method,values,original,baseline):
@@ -294,7 +265,7 @@ def validate_diagnostics(row,method,values,original,baseline):
             raise ValueError("attention must be label-unspecific")
 
 
-def validate_attempt(row, plan, target, method, seed):
+def validate_attempt(row, plan, target, method, seed, *, shared_scores=None):
     base = common_record(plan, target, method, seed)
     if any(row.get(k) != v for k, v in base.items()):
         raise ValueError("attempt does not belong to exact frozen target/method/seed")
@@ -338,7 +309,9 @@ def validate_attempt(row, plan, target, method, seed):
     if not (probability(original) and probability(baseline)) or type(row.get("target_label_id")) is not int:
         raise ValueError("invalid fixed target endpoint scores or label ID")
     validate_diagnostics(row,method,values,original,baseline)
-    if is_primary: validate_controls(row["controls"],len(values),method!="attention",original,baseline)
+    if is_primary:
+        validate_controls(row["controls"],values,method!="attention",original,baseline,
+                          shared_scores=shared_scores)
     if row.get("signed") is not (method != "attention"):
         raise ValueError("method sign policy differs from frozen protocol")
 
@@ -442,10 +415,13 @@ def collect_attempts(directory,plan):
     actual = {f.stem: f for f in (directory/"attempts").glob("*.json")}
     if set(actual) - set(expected):
         raise ValueError("unexpected attempt records in frozen phase")
-    rows = []
+    rows, target_mask_scores = [], {}
     for key,(target,method,seed) in expected.items():
         if key in actual:
-            row=load_json(actual[key]); validate_attempt(row,plan,target,method,seed); rows.append(row)
+            row=load_json(actual[key])
+            validate_attempt(row,plan,target,method,seed,
+                             shared_scores=target_mask_scores.setdefault(target['target_id'],{}))
+            rows.append(row)
     target_frames={}
     for row in rows:
         if row["status"]!="scored":continue

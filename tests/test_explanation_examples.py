@@ -84,6 +84,21 @@ class ExampleReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"bucket mismatch"):
             validate_attempts(p,a)
 
+    def test_report_independently_refuses_derived_fields_and_same_mask_drift(self):
+        plan, rows=fixture()
+        changed=copy.deepcopy(rows)
+        changed[0]["controls"]["curves"]["random_mean"]["top_k"]["3"]["deletion_drop"] += .1
+        with self.assertRaisesRegex(ValueError,"control metric"):
+            validate_attempts(plan,changed)
+        # Same endpoints, altered response of interior masks; internally
+        # self-consistent curve arithmetic does not establish one scorer.
+        changed=copy.deepcopy(rows)
+        first=changed[0]
+        first["controls"]=perturbation_controls(["fictional"]*3,first["attributions"],
+                              lambda masks:.1+masks@np.array([.2,.1,.5]),signed=True)
+        with self.assertRaisesRegex(ValueError,"same fixed-target mask"):
+            validate_attempts(plan,changed)
+
     def test_failed_attempts_not_imputed_and_recurrent_has_no_attention(self):
         plan,a=fixture("bilstm_crf")
         self.assertEqual(len(a),12)
