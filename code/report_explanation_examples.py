@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from explainers.control_receipts import verify_control_receipt
 from explainers.quality_controls import attribution_agreement, seed_stability, summarize_metric_rows
 
 BUCKETS = ("exact_match", "missed_mention", "boundary_error", "false_positive", "matched_negative")
@@ -91,41 +92,9 @@ def _vector(v,n=None,probabilities=False):
     return v
 
 
-def _validate_controls(report, n, signed):
-    if report["word_count"] != n or report["signed"] is not signed or type(report["ranking_informative"]) is not bool:
-        raise ValueError("invalid control identity")
-    curves = report["curves"]
-    controls = [curves["magnitude"],curves["least"],*curves["random"]]
-    if signed:
-        controls.append(curves["signed_descending"])
-    if [r["seed"] for r in curves["random"]] != list(RANDOM_SEEDS):
-        raise ValueError("random controls do not match frozen seed order")
-    reference = controls[0]
-    for c in controls:
-        d = _vector(c["deletion_curve"],n+1,probabilities=True)
-        i = _vector(c["insertion_curve"],n+1,probabilities=True)
-        if not (math.isclose(d[0],i[-1],abs_tol=1e-6) and math.isclose(d[-1],i[0],abs_tol=1e-6)
-                and math.isclose(d[0],reference["original_probability"],abs_tol=1e-6)
-                and math.isclose(d[-1],reference["baseline_probability"],abs_tol=1e-6)):
-            raise ValueError("inconsistent fixed-target endpoints")
-        area = lambda y: sum((a+b)/2 for a,b in zip(y,y[1:]))/n
-        da,ia=area(d),area(i)
-        for field,value in (("deletion_auc",da),("insertion_auc",ia),("gap",ia-da),
-                            ("original_probability",d[0]),("baseline_probability",d[-1])):
-            if not _number(c.get(field)) or not math.isclose(c[field],value,abs_tol=1e-9):
-                raise ValueError("curve metric disagrees with reported values")
-    random_mean = {key:sum(c[key] for c in curves["random"])/len(RANDOM_SEEDS)
-                   for key in ("gap","deletion_auc","insertion_auc")}
-    for key,value in random_mean.items():
-        if not math.isclose(curves["random_mean"][key],value,abs_tol=1e-9):
-            raise ValueError("random mean metric mismatch")
-    for label,control in (("random_mean",random_mean),("least",curves["least"])):
-        expected = {"gap":reference["gap"]-control["gap"],
-                    "deletion_auc":control["deletion_auc"]-reference["deletion_auc"],
-                    "insertion_auc":reference["insertion_auc"]-control["insertion_auc"]}
-        if any(not math.isclose(curves[f"advantage_over_{label}"][key],value,abs_tol=1e-9)
-               for key,value in expected.items()):
-            raise ValueError("control advantage mismatch")
+def _validate_controls(report, vector, signed, *, shared_scores=None):
+    verify_control_receipt(report, vector, signed=signed, random_seeds=RANDOM_SEEDS,
+                           shared_scores=shared_scores)
 
 
 def validate_attempts(plan, attempts):
@@ -169,6 +138,7 @@ def validate_attempts(plan, attempts):
         raise ValueError("plan method inventory does not match frozen protocol")
     expected={(tid,m,s) for tid in targets for m,s in expected_specs}
     by_key, positions, endpoints, checkpoint={}, {}, {}, None
+    target_mask_scores={}
     for a in attempts:
         key = (a["target_id"],a["method"],a["seed"])
         if type(a["seed"]) is not int or type(a["model_seed"]) is not int or key not in expected or key in by_key:
@@ -208,10 +178,8 @@ def validate_attempts(plan, attempts):
             if key[2]==42 and a.get("controls") is None:
                 raise ValueError("missing primary method controls")
             if a.get("controls") is not None:
-                _validate_controls(a["controls"],len(pos),key[1]!="attention")
-                expected_rank=len(vector)>1 and max(map(abs,vector))>min(map(abs,vector))
-                if a["controls"]["ranking_informative"] is not expected_rank:
-                    raise ValueError("ranking information flag disagrees with attribution vector")
+                _validate_controls(a["controls"], vector, key[1]!="attention",
+                                   shared_scores=target_mask_scores.setdefault(key[0],{}))
                 c=a["controls"]["curves"]["magnitude"]
                 pair=(c["original_probability"],c["baseline_probability"])
                 if "original_probability" in a and any(not math.isclose(a[k],value,abs_tol=1e-6) for k,value in zip(("original_probability","baseline_probability"),pair)):

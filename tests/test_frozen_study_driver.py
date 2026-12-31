@@ -93,6 +93,39 @@ class FrozenStudyDriverTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"digest mismatch"):
                     driver.collect_attempts(folder,plan)
 
+    def test_rehashed_control_derivation_and_cross_method_mask_drift_refused_on_resume(self):
+        plan=self.make_plan()
+        target=plan["targets"][0]
+        folder=self.root/"mask-audit"
+        a=self.factory(plan)(target)
+        lime=driver.score_attempt(plan,target,"lime",42,a,driver.CachedMaskScorer(a),
+                                  driver.window_alignment(a,target,plan["model_kind"]),self.protocol)
+        self.assertEqual(lime["status"],"scored")
+        path=folder/"attempts"/f"{lime['attempt_id']}.json"
+        driver.immutable_json(path,lime)
+        forged=driver.load_json(path)
+        forged["controls"]["curves"]["advantage_over_least"]["gap"] += .1
+        forged=driver.record_with_digest({k:v for k,v in forged.items() if k!="record_sha256"})
+        path.unlink()
+        driver.immutable_json(path,forged)
+        with self.assertRaisesRegex(ValueError,"control metric"):
+            driver.collect_attempts(folder,plan)
+        path.unlink()
+        driver.immutable_json(path,lime)
+        # Separate execution with an incompatible scoring function but the same
+        # exact target frame and endpoints. Each receipt validates individually;
+        # shared fixed-mask probabilities must still agree on resume.
+        b=self.factory(plan)(target)
+        b.coefficients=b.coefficients[::-1].copy()
+        ig=driver.score_attempt(plan,target,"ig",42,b,driver.CachedMaskScorer(b),
+                                driver.window_alignment(b,target,plan["model_kind"]),self.protocol)
+        self.assertEqual(ig["status"],"scored")
+        self.assertAlmostEqual(lime["original_probability"],ig["original_probability"])
+        self.assertAlmostEqual(lime["baseline_probability"],ig["baseline_probability"])
+        driver.immutable_json(folder/"attempts"/f"{ig['attempt_id']}.json",ig)
+        with self.assertRaisesRegex(ValueError,"same fixed-target mask"):
+            driver.collect_attempts(folder,plan)
+
     def test_driver_receipts_feed_sanitized_report_cli(self):
         from report_explanation_examples import main as report_main
         plan=self.make_plan("transformer")
