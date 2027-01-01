@@ -272,8 +272,16 @@ def summarize_metric_rows(rows, *, draws=DEFAULT_BOOTSTRAP_DRAWS,
     Strata may overlap (buckets), and contrasts are exploratory/unadjusted.
     """
     strata = {}
+    # A target is a fixed original prediction of one checkpoint and split;
+    # neither the diagnostic metric, bucket nor perturbation baseline may
+    # rename its document cluster or change its original target label.
+    target_identities = {}
     required_strings = (*STRATUM,"target_id","document_id","target_label","method")
     for row in rows:
+        if not isinstance(row, Mapping):
+            raise ValueError("metric row must be an object")
+        if "status" not in row or "value" not in row:
+            raise ValueError("metric row requires explicit status and value")
         for field in required_strings:
             if not isinstance(row.get(field),str) or not row[field]:
                 raise ValueError(f"missing/nonempty string required: {field}")
@@ -290,8 +298,10 @@ def summarize_metric_rows(rows, *, draws=DEFAULT_BOOTSTRAP_DRAWS,
         group = strata.setdefault(key,{"targets":{},"methods":{}})
         target = row["target_id"]
         identity = (row["document_id"],row["target_label"])
-        if group["targets"].setdefault(target,identity) != identity:
-            raise ValueError("target identity differs across methods")
+        identity_key = (row["dataset"], row["split"], row["checkpoint_id"], target)
+        if target_identities.setdefault(identity_key, identity) != identity:
+            raise ValueError("target identity differs across methods, metrics, buckets or baselines")
+        group["targets"][target] = identity
         method = group["methods"].setdefault(row["method"],{})
         if target in method:
             raise ValueError("duplicate target/method metric row")

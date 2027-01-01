@@ -132,7 +132,14 @@ in `method` (e.g. `lime_magnitude`, `lime_random_mean`) for within-target
 contrasts. Include explicit planned eligible target attempts even if every
 method fails, use `status=failed` or `undefined` and JSON null, and maintain
 separate selection/ineligibility denominators in the outer experiment report.
-Duplicates or inconsistent document/label for the same target are rejected.
+Duplicates or inconsistent document/label for the same fixed
+(dataset, split, checkpoint, target ID) identity are rejected, even when
+metric, bucket or perturbation baseline differs. Checkpoint, split and dataset
+identities remain separate. Every non-scored row must have an explicit null
+value, not an omitted field. The standalone JSONL report refuses duplicate
+object member names and nonstandard nonfinite numeric constants, including in
+the config, before summarizing or creating the report. These consistency checks
+are not authentication of the underlying metric rows or cohort.
 No pooled tokens, model seeds, method repeats or overlapping buckets as
 independent observations. Collapse predeclared complete repeats per target
 before creating metric rows; keep missing/failed repeat diagnostics and do not

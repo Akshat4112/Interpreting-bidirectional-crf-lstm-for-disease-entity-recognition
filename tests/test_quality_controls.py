@@ -14,7 +14,7 @@ from explainers.quality_controls import (
     attribution_agreement, baseline_comparison, cluster_bootstrap, ig_completeness,
     parameter_sanity, perturbation_controls, seed_stability, summarize_metric_rows,
 )
-from report_explanation_quality import main
+from report_explanation_quality import _strict_json, main
 
 
 class FaithfulnessTests(unittest.TestCase):
@@ -164,6 +164,68 @@ class StatisticalTests(unittest.TestCase):
             summarize_metric_rows(self.records()+[bad])
         with self.assertRaisesRegex(ValueError,"null"):
             summarize_metric_rows([dict(self.records()[0],status="failed")])
+
+    def test_identity_across_metrics_buckets_and_baselines(self):
+        row = self.records()[0]
+        for dimension, value in (("metric", "deletion_auc"), ("bucket", "negative"),
+                                 ("baseline", "MASK")):
+            other = dict(row, **{dimension: value})
+            # Legitimate strata remain separate, not pooled.
+            self.assertEqual(len(summarize_metric_rows([row, other], draws=2)["summaries"]), 2)
+            for field, corrupt in (("document_id", "other-doc"), ("target_label", "O")):
+                with self.subTest(dimension=dimension, field=field):
+                    with self.assertRaisesRegex(ValueError, "target identity"):
+                        summarize_metric_rows([row, dict(other, **{field: corrupt})], draws=2)
+        # Reused local target IDs from other checkpoints/splits/datasets are not
+        # assumed to name the same prediction or document.
+        for dimension, value in (("checkpoint_id", "run-2"), ("split", "test"),
+                                 ("dataset", "independent-fixture")):
+            other = dict(row, target_label="O", document_id="other-doc", **{dimension: value})
+            self.assertEqual(len(summarize_metric_rows([row, other], draws=2)["summaries"]), 2)
+
+    def test_non_object_and_omitted_null_rejected(self):
+        with self.assertRaisesRegex(ValueError, "object"):
+            summarize_metric_rows([[]])
+        for status in ("failed", "undefined"):
+            row = dict(self.records()[0], status=status, value=None)
+            self.assertEqual(summarize_metric_rows([row], draws=2)["summaries"][0][status], 1)
+            del row["value"]
+            with self.assertRaisesRegex(ValueError, "explicit status and value"):
+                summarize_metric_rows([row])
+        row = dict(self.records()[0])
+        del row["status"]
+        with self.assertRaisesRegex(ValueError, "explicit status and value"):
+            summarize_metric_rows([row])
+
+    def test_strict_json_rejects_duplicate_members_and_nonfinite_constants(self):
+        self.assertEqual(_strict_json(b'{"a":1,"b":{"c":null}}'), {"a":1,"b":{"c":None}})
+        for raw in (b'{"status":"failed","status":"scored"}',
+                    b'{"bootstrap":{"seed":41,"seed":42}}'):
+            with self.assertRaisesRegex(ValueError, "duplicate JSON"):
+                _strict_json(raw)
+        for raw in (b'{"value":NaN}', b'{"value":Infinity}', b'{"value":-Infinity}'):
+            with self.assertRaisesRegex(ValueError, "nonfinite JSON"):
+                _strict_json(raw)
+
+    def test_report_cli_rejects_ambiguous_json_without_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)/"input.jsonl"
+            output = Path(tmp)/"report.json"
+            good = json.dumps(self.records()[0])
+            source.write_text(good[:-1] + ', "target_label": "O"}')
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    main(["--input",str(source),"--output",str(output)])
+                self.assertEqual(exc.exception.code, 2)
+            self.assertFalse(output.exists())
+            source.write_text(good)
+            config = Path(tmp)/"config.json"
+            config.write_text('{"schema_version":1,"bootstrap":{"seed":41,"seed":42}}')
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as exc:
+                    main(["--input",str(source),"--output",str(output),"--config",str(config)])
+                self.assertEqual(exc.exception.code, 2)
+            self.assertFalse(output.exists())
 
     def test_report_cli_writes_fingerprints_and_preserves_output(self):
         with tempfile.TemporaryDirectory() as tmp:
