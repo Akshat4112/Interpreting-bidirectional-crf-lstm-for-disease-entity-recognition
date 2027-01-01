@@ -13,6 +13,22 @@ from pathlib import Path
 from explainers.quality_controls import summarize_metric_rows
 
 
+def _strict_json(raw):
+    """Reject ambiguous object members and non-standard numeric constants."""
+    def object_pairs(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError("duplicate JSON object member")
+            obj[key] = value
+        return obj
+
+    def reject_constant(_):
+        raise ValueError("nonfinite JSON constant")
+
+    return json.loads(raw, object_pairs_hook=object_pairs, parse_constant=reject_constant)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="JSONL metric rows")
@@ -21,10 +37,13 @@ def main(argv=None):
                         "docs" / "explanation-quality-config.json")
     args = parser.parse_args(argv)
     raw, config_raw = args.input.read_bytes(), args.config.read_bytes()
-    config = json.loads(config_raw)
-    if config.get("schema_version") != 1:
+    try:
+        config = _strict_json(config_raw)
+        rows = [_strict_json(line) for line in raw.splitlines() if line.strip()]
+    except (ValueError, UnicodeError) as exc:
+        parser.error(str(exc))
+    if not isinstance(config, dict) or config.get("schema_version") != 1:
         parser.error("unsupported config schema")
-    rows = [json.loads(line) for line in raw.splitlines() if line.strip()]
     if not rows:
         parser.error("no eligible target metric rows")
     boot = config["bootstrap"]
